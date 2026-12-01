@@ -7,6 +7,7 @@ import { deptSeoul, deptGlobal, liberalSeoul, liberalGlobal
 import axios from 'axios';
 import useSettingStore from '../../store/useSettingStore';
 import { parseTimeData } from '../../utils/timeParser';
+import track from '../../api/track';
 
 export default function TimeSearch() {
     const stopSwiperHandlers = useStopSwiper();
@@ -220,6 +221,7 @@ export default function TimeSearch() {
                 </span>
 
                 <button onClick={(e)=>{getLssnList(params)
+                    track('timetable_search')
                     e.preventDefault()
                     setIsDetailOpen(false);
                 }}
@@ -318,7 +320,7 @@ function DetailCourse({ chosenCourse, year, params, isDetailOpen, setIsDetailOpe
 
             <div className='detail-course-btn-container'>
                 <button onClick={()=>{
-                    window.open(`https://wis.hufs.ac.kr/src08/jsp/lecture/syllabus.jsp?mode=print&ledg_year=${year}&ledg_sessn=${params.semester}&org_sect=A&lssn_cd=${chosenCourse.c_id}`)}}
+                    window.open(`https://wis.hufs.ac.kr/src08/jsp/lecture/syllabus.jsp?mode=print&ledg_year=${year}&ledg_sessn=${params.semester}&org_sect=A&lssn_cd=${chosenCourse.c_id}`); track('syllabus_open')}}
                     id='detail-course-btn-plan'>강의계획서</button>
                 <button className='detail-course-btn-submit'
                 onClick={()=>{
@@ -326,6 +328,7 @@ function DetailCourse({ chosenCourse, year, params, isDetailOpen, setIsDetailOpe
                     
                     if (isDuplicated) {
                         removeInCartCourse(chosenCourse.c_id);
+                        track('course_remove');
                         setIsDetailOpen(false);
                     } else {
                         // 시간 충돌 확인
@@ -335,6 +338,7 @@ function DetailCourse({ chosenCourse, year, params, isDetailOpen, setIsDetailOpe
                         }
                         
                         setInCartCourse(chosenCourse);
+                        track('course_add');
                     }
                 }}
                 >{inCartCourse.some(c=>c.c_id == chosenCourse.c_id) ? '제거' : '신청'}</button>

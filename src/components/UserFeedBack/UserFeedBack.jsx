@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useForm, ValidationError } from '@formspree/react';
 import useSettingStore from '../../store/useSettingStore';
+import track from '../../api/track';
 
 export default function UserFeedBack() {
   // @formspree/react는 [state, handleSubmit] 딱 두 가지만 줍니다!
@@ -55,7 +56,7 @@ export default function UserFeedBack() {
 
   return (
     // 2. handleSubmit에 onSubmit을 또 씌우지 말고 바로 연결하세요.
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={(e) => { track('feedback_submit'); handleSubmit(e); }}>
       {/* 사용자 이름 (Hidden) */}
       <input
         type="hidden" 

@@ -8,6 +8,7 @@ import SettingPopUp from "../components/SettingPopUp/SettingPopUp";
 import TodaySentence from "../components/TodaySentence/TodaySentence";
 import LinkButtons from "../components/LinkButtons/LinkButtons";
 import { useShowLatestNotice } from "../hooks/useAppNoticeAlert";
+import track from "../api/track";
 
 function MainPage() {
   let [mealOn, setMealOn] = useState(false);
@@ -21,11 +22,12 @@ function MainPage() {
       <CurrentTime />
       <LeftTime />
       <LinkButtons />
-      <button onClick={showLatestNotice} className="show-notice-btn">
+      <button onClick={() => { showLatestNotice(); track('dev_notice_open'); }} className="show-notice-btn">
         개발자 공지
       </button>
       <button
         onClick={() => {
+          if (!mealOn) track('meal_open');
           setMealOn(!mealOn);
         }}
         className="show-meal-btn"
@@ -35,6 +37,7 @@ function MainPage() {
       <MealTable mealOn={mealOn} />
       <button
         onClick={() => {
+          if (!settingOn) track('setting_open');
           setSettingOn(!settingOn);
         }}
         className="setting-btn"

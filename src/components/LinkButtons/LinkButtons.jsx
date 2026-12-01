@@ -3,6 +3,7 @@ import './LinkButtons.scss'
 import useSettingStore from '../../store/useSettingStore'
 import useStopSwiper from '../../hooks/useStopSwiper'
 import Swal from 'sweetalert2'
+import track from '../../api/track'
 
 const linkErrorToast = () =>
     Swal.fire({
@@ -91,7 +92,7 @@ export default function LinkButtons() {
             <p className='link-btn-header'>바로가기</p>
             <button
                 className={`link-pin-btn ${isPinned ? 'pinned' : ''}`}
-                onClick={() => toggleBookmarkPin()}
+                onClick={() => { track('bookmark_pin', { pinned: !isPinned }); toggleBookmarkPin() }}
                 title={isPinned ? '고정 해제' : '고정'}
             >
                 <i className={`bi ${isPinned ? 'bi-pin-fill' : 'bi-pin'}`}></i>
@@ -118,6 +119,8 @@ function ButtonGroup({ data, isCustomOn, setIsCustomOn, targetId, setTargetId })
                 try {
                     new URL(data.hotLink);
                     window.open(data.hotLink);
+                    // 고정 링크는 이름을 보내고, 사용자가 만든 링크는 이름·주소를 보내지 않는다
+                    track('bookmark_click', data.custom ? { type: 'custom' } : { type: 'fixed', link_name: data.hotLinkName });
                 } catch {
                     linkErrorToast();
                 }
@@ -142,7 +145,7 @@ function ButtonGroup({ data, isCustomOn, setIsCustomOn, targetId, setTargetId })
             e.stopPropagation();
             if (data.hotLink == '') return;
             if (window.confirm(`'${data.hotLinkName}' 링크를 정말 삭제할까요?`)){
-                removeUserLink(data.id)}
+                removeUserLink(data.id); track('bookmark_remove')}
             }}>
             
             <i className="bi bi-trash3-fill"></i>
@@ -205,6 +208,7 @@ function CustomModal({ setIsHovering, handleMouseOver, handleMouseOut,
                                 custom : true }
                                 // console.log('일단 추가되긴 함')
                                 updateUserLink(userLinkObject);
+                                track('bookmark_add');
                                 setInputLink(''); setInputName('');
                                 setIsCustomOn(false);
                             }
