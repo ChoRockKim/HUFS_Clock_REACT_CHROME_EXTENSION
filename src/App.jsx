@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.scss'
 import MainPage from './pages/MainPage';
 import { Swiper, SwiperSlide} from 'swiper/react';
@@ -10,11 +10,13 @@ import IntroSelect from './pages/IntroSelect';
 import { CAMPUS_DATA, resolveBgIndex } from './constants/campusConfig';
 import SubPage1 from './pages/SubPage1';
 import useAppNoticeAlert from './hooks/useAppNoticeAlert';
+import track from './api/track';
 
 function App() {
 
   const {selectedCampus, bgIndex, changeBg, resetCampus} = useSettingStore()
   useAppNoticeAlert()
+  const sentOpenRef = useRef(false)
 
   // 로컬 스토리지에 저장된 레거시 데이터(객체)일 경우를 대비하여 campusKey를 안전하게 추출합니다.
   const campusKey = typeof selectedCampus === 'string' ? selectedCampus : (selectedCampus?.id || null);
@@ -27,6 +29,14 @@ function App() {
       resetCampus();
     }
   }, [selectedCampus, currentConfig, resetCampus]);
+
+  // 새 탭 1회 = newtab_open 1회 (일일 활성 사용자·캠퍼스 비율 집계용)
+  useEffect(() => {
+    if (currentConfig && !sentOpenRef.current) {
+      sentOpenRef.current = true;
+      track('newtab_open', { campus: campusKey });
+    }
+  }, [currentConfig, campusKey]);
   
   if (!currentConfig) {
     // 유효한 캠퍼스 정보가 없을 경우, 초기 선택 화면을 보여줍니다.
@@ -56,6 +66,7 @@ function App() {
         observer={true} 
         observeParents={true}
         watchSlidesProgress={true} // 슬라이드 진행 상태 감시
+        onSlideChange={(s) => { if (s.activeIndex === 1) track('subpage_view', { campus: campusKey }) }}
       >
 
 
@@ -64,7 +75,7 @@ function App() {
     <SwiperSlide>
 
       <section className="main-page-section">      
-        <button className="bg-change-btn" onClick={()=>{changeBg()}}>배경변경</button>
+        <button className="bg-change-btn" onClick={()=>{changeBg(); track('bg_change')}}>배경변경</button>
         <MainPage/>
       </section>
     </SwiperSlide>

@@ -1,6 +1,7 @@
 import "./LibrarySeats.scss";
 import useLibraryData from "../../api/library";
 import useSettingStore from "../../store/useSettingStore";
+import track from "../../api/track";
 
 export default function LibrarySeats() {
   const { data, isError, isLoading } = useLibraryData();
@@ -40,6 +41,7 @@ export default function LibrarySeats() {
                   ? "https://lib.hufs.ac.kr/global/service/facility/seat/reading-rooms-for-assignment"
                   : "https://lib.hufs.ac.kr/service/facility/seat/reading-rooms-for-assignment";
               window.open(url);
+              track('library_click', { campus: selectedCampus });
             }}
           >
             <span>열람실 예약</span>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import './RandomMenu.scss'
 import { menuArray } from './MenuList'
+import track from '../../api/track'
 
 export default function RandomMenu() {
     
@@ -17,6 +18,7 @@ export default function RandomMenu() {
             setMenuOn(1);
             setMenuIdx(parseInt(Math.random() * menuArray.length))
             setCountBtn(a => a + 1)
+            track('random_menu')
         }}>메뉴 뽑기!</div>
     </div>
     </>

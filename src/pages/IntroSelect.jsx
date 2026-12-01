@@ -1,5 +1,6 @@
 import useSettingStore from "../store/useSettingStore";
 import './IntroSelect.scss'
+import track from "../api/track";
 
 function IntroSelect() {
   const { setCampus } = useSettingStore();
@@ -13,12 +14,12 @@ function IntroSelect() {
       
       <div className="campus-select-container">
         <button className="campus-select-btn"
-          onClick={() => setCampus('SEOUL')}>
+          onClick={() => { setCampus('SEOUL'); track('campus_select_first', { campus: 'SEOUL' }); }}>
           서울캠퍼스
         </button>
         
         <button className="campus-select-btn"
-          onClick={() => setCampus('GLOBAL')}>
+          onClick={() => { setCampus('GLOBAL'); track('campus_select_first', { campus: 'GLOBAL' }); }}>
           글로벌캠퍼스
         </button>
       </div>

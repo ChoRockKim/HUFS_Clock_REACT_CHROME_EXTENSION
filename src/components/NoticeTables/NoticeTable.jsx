@@ -3,6 +3,7 @@ import useData from '../../api/request';
 import useStopSwiper from '../../hooks/useStopSwiper';
 import { useState, useRef, useEffect } from 'react';
 import SkeletonUI from '../../pages/SkeletonUI/SkeletonUI';
+import track from '../../api/track';
 
 function NoticeTable() {
 
@@ -85,7 +86,7 @@ function NoticeList({ notices, idx }){
     return (
         <tr
             className={`notice-table-row ${isScrolling ? 'is-scrolling' : ''}`}
-            onClick={() => window.open(notices[idx].link)}
+            onClick={() => { window.open(notices[idx].link); track('notice_click'); }}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
         >

@@ -69,6 +69,13 @@ TanStack React Query 5 + `PersistQueryClientProvider`로 캐시를 IndexedDB(`lo
 - 프론트: `src/hooks/useAppNoticeAlert.jsx` — `latest.id > lastSeenNoticeId`이면 SweetAlert2 글래스모피즘 토스트 표시 후 id 저장
 - `App.jsx`에서 `useAppNoticeAlert()` 호출
 
+### 사용 통계 (GA4) — `src/api/track.js`
+- `track(name, params)` → `POST https://hufs-clock-api.vercel.app/api/track` → 서버가 GA4 Measurement Protocol로 전달. `api_secret`은 Vercel 환경변수(`GA_MEASUREMENT_ID`, `GA_API_SECRET`)에만 있다.
+- 익명 `client_id`(UUID)는 `chrome.storage.local`의 `hufs-clock-cid`, 세션(30분 타임아웃)은 `hufs-clock-session`.
+- 개발 모드(`import.meta.env.DEV`)에서는 전송하지 않고 `console.debug`만 찍는다.
+- 새 이벤트를 추가하면 API 서버 `index.py`의 `TRACK_EVENT_NAMES` 화이트리스트에도 넣어야 한다 (없으면 서버가 버림).
+- 이름·입학년도·사용자가 만든 북마크 이름/URL 같은 개인 정보는 params에 넣지 않는다.
+
 ### 바로가기(북마크) — `src/components/LinkButtons/LinkButtons.jsx`
 - 고정 4개(id 0~3) + 커스텀 슬롯(id 4~11). `customBookmarkCount`(4~8)만큼 커스텀 슬롯을 가상으로 생성하고 `storedCustom[i] ?? 빈슬롯` 패턴으로 렌더링.
 - 우상단 핀 버튼으로 패널 고정 가능. 고정 시 `z-index: 1`로 낮아져 다른 UI 뒤로 들어감.

@@ -3,6 +3,7 @@ import "./SettingPopUp.scss";
 import useStopSwiper from "../../hooks/useStopSwiper";
 import useSettingStore from "../../store/useSettingStore";
 import Swal from "sweetalert2";
+import track from "../../api/track";
 
 const errorToast = (message) =>
   Swal.fire({
@@ -120,10 +121,10 @@ export default function SettingPopUp({ settingOn }) {
         <div className="setting-bookmark-container">
           <span>북마크 수</span>
           <div className="bookmark-count-control">
-            <button className="bookmark-count-btn" onClick={decreaseBookmark}
+            <button className="bookmark-count-btn" onClick={() => { decreaseBookmark(); track('bookmark_count_change', { count: customBookmarkCount - 2 }); }}
               disabled={customBookmarkCount <= 4}>−</button>
             <span className="bookmark-count-num">{customBookmarkCount}개</span>
-            <button className="bookmark-count-btn" onClick={increaseBookmark}
+            <button className="bookmark-count-btn" onClick={() => { increaseBookmark(); track('bookmark_count_change', { count: customBookmarkCount + 2 }); }}
               disabled={customBookmarkCount >= 8}>+</button>
           </div>
         </div>
@@ -131,13 +132,13 @@ export default function SettingPopUp({ settingOn }) {
           <div className="setting-campus">캠퍼스 선택</div>
           <button
             className="campus-choose-btn"
-            onClick={() => setCampus("SEOUL")}
+            onClick={() => { setCampus("SEOUL"); track("campus_change", { campus: "SEOUL" }); }}
           >
             서울캠퍼스
           </button>
           <button
             className="campus-choose-btn"
-            onClick={() => setCampus("GLOBAL")}
+            onClick={() => { setCampus("GLOBAL"); track("campus_change", { campus: "GLOBAL" }); }}
           >
             글로벌캠퍼스
           </button>
