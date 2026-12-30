@@ -44,12 +44,13 @@ export default function MealTable({ mealOn }) {
     const hasValidMeals = isCurrentWeek && meals.length > 0;
     const facultyMealsForToday = getTodayFacultyMeals(data?.faculty_meals, todayDay, isCurrentWeek);
     const hasFacultyMeals = facultyMealsForToday.length > 0;
+    const isMealEmpty = !hasValidMeals && !hasFacultyMeals;
     const isMealLoading = isLoading || isFetching;
 
     return(
         
         <div
-            className={`mealtable-container ${mealClass}${hasFacultyMeals ? " has-faculty-meals" : ""}`}
+            className={`mealtable-container ${mealClass}${hasFacultyMeals ? " has-faculty-meals" : ""}${isMealEmpty ? " meal-empty" : ""}`}
             {...stopSwiperHandlers}
             style={mealTableStyle}
         >
