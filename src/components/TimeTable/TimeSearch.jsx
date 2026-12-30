@@ -207,11 +207,12 @@ export default function TimeSearch() {
 
                 <div onClick={()=>{setIsDeptOpen(!isDeptOpen)}}
                 className='input-dept'>
-                    <span>{selectedDeptName}</span>
+                    <span title={selectedDeptName}>{selectedDeptName}</span>
                 {isDeptOpen && <ul className='input-dept-options' {...stopSwiperHandlers}>
                 {deptList.map((deptOption, idx)=>{
                     return (
                         <li value={deptOption.name} key={`${deptOption.code}-${idx}`}
+                        title={deptOption.name}
                         onClick={()=>{setSelectedDeptCode(deptOption.code)
                         }}>
                             {deptOption.name}

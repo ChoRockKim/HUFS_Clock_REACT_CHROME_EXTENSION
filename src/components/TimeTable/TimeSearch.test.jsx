@@ -1007,3 +1007,27 @@ describe('D10. 서울과 글로벌, 전공·교양·기초 6개 조합', () => {
     expect(basicGlobal[0]).toEqual({ name: '전체', code: '7%' })
   })
 })
+
+describe('D12. 이름이 긴 학과를 고른 학생', () => {
+  it('긴 이름의 학과를 목록에서 보고 고르면 목록 항목과 선택된 이름 모두 title 속성으로 전체 이름을 볼 수 있다', () => {
+    // How: 글로벌 캠퍼스 설정으로 시간표 검색을 연다 (긴 이름의 글로벌 모듈이 내장 목록에 포함됨)
+    const longDeptName = 'Global English Communication & Strategy Module'
+    useSettingStore.setState({ selectedCampus: 'GLOBAL' })
+    renderTimeSearch()
+
+    // When: 학과 목록을 열어 긴 이름의 학과를 확인하고 고른다
+    const deptBox = document.querySelector('.input-dept')
+    fireEvent.click(deptBox)
+
+    const longOption = within(deptBox.querySelector('.input-dept-options')).getByText(longDeptName)
+    // Then: 목록의 li에 전체 이름 title 속성이 있다
+    expect(longOption).toHaveAttribute('title', longDeptName)
+
+    fireEvent.click(longOption)
+
+    // Then: 고른 뒤 선택 표시 span에도 전체 이름 title 속성이 있다
+    const selectedSpan = deptBox.querySelector(':scope > span')
+    expect(selectedSpan).toHaveTextContent(longDeptName)
+    expect(selectedSpan).toHaveAttribute('title', longDeptName)
+  })
+})
