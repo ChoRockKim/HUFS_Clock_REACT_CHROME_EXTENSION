@@ -1,5 +1,5 @@
 @use '../../styles/tokens';
-@use '../../styles/glass' with ($bg: tokens.$glass-bg-black-05);
+@use '../../styles/glass' with ($bg: tokens.$widget-bg);
 @use '../../styles/text-shadow';
 
 .random-menu-container {
