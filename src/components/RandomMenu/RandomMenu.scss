@@ -35,7 +35,7 @@
   background-color: rgba(0, 0, 0, 0.08);
   text-align: center;
   align-content: center;
-  border-radius: 10px;
+  border-radius: tokens.$radius-md;
   cursor: pointer;
   transition: all 0.1s;
   -webkit-user-select: none;

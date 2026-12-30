@@ -50,7 +50,7 @@
     color: white;
     font-family: 'hufs-font-m';
     letter-spacing: 1.3px;
-    border-radius: 5px;
+    border-radius: tokens.$radius-sm;
     border: none;
     background-color: rgba(0, 0, 0, 0.3);
     cursor: pointer;

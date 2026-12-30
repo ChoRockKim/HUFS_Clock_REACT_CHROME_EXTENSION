@@ -32,7 +32,7 @@
     font-family: 'hufs-font-m';
     @extend %glass-card;
     color: white;
-    border-radius: 10px;
+    border-radius: tokens.$radius-md;
     margin: 10px;
     width: 180px;
     transition: all 0.25s ease;
