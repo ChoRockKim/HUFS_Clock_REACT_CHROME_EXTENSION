@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import './TimeSearch.scss';
 import useStopSwiper from '../../hooks/useStopSwiper';
 import { deptSeoul, deptGlobal, liberalSeoul, liberalGlobal
@@ -72,6 +72,7 @@ export default function TimeSearch() {
     const [searchedTerm, setSearchedTerm] = useState({ year: '', semester: '' });
 
     const [chosenCourse, setChosenCourse] = useState({})
+    const latestRequestIdRef = useRef(0);
 
     const deptList = getDeptList(area, campus);
     const matchedDept = deptList.find(deptObj => deptObj.name === dept) ?? deptList[0];
@@ -90,20 +91,25 @@ export default function TimeSearch() {
     };
 
     async function getLssnList(searchParams) {
+        const requestId = ++latestRequestIdRef.current;
         setLoading(true);
         setLoadFail(false);
         try {
             const response = await axios.post('https://hufs-clock-api.vercel.app/api/timetable', searchParams);
+            if (requestId !== latestRequestIdRef.current) return;
             const courses = Array.isArray(response.data) ? response.data : [];
             setLoadedLssn(courses);
             setSearchedTerm({ year: searchParams.year, semester: searchParams.semester });
             setHasSearched(true);
             setLoadFail(false);
         } catch {
+            if (requestId !== latestRequestIdRef.current) return;
             alert('데이터 불러오기 실패ㅜㅜ')
             setLoadFail(true);
         } finally {
-            setLoading(false);
+            if (requestId === latestRequestIdRef.current) {
+                setLoading(false);
+            }
         }
     }
 
