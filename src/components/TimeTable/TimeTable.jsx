@@ -15,9 +15,10 @@ export default function TimeTable() {
             '#6B4C4C', '#3D6B63', '#3D5F7A', '#7A5C3D', '#4C6B5C',
             '#7A7A3D', '#634C7A', '#3D7A99', '#7A6B4C', '#5C7A4C'
         ];
+        const key = typeof c_id === 'string' ? c_id : String(c_id ?? '');
         let hash = 0;
-        for (let i = 0; i < c_id.length; i++) {
-            hash = ((hash << 5) - hash) + c_id.charCodeAt(i);
+        for (let i = 0; i < key.length; i++) {
+            hash = ((hash << 5) - hash) + key.charCodeAt(i);
             hash = hash & hash;
         }
         return colors[Math.abs(hash) % colors.length];
