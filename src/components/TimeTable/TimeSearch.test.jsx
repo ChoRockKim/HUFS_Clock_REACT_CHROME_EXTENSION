@@ -101,12 +101,36 @@ function getSelectedDeptText() {
   return document.querySelector('.input-dept > span').textContent
 }
 
-function readDeptOptions() {
+function openDeptDropdown() {
   const container = document.querySelector('.input-dept')
   if (!container.querySelector('.input-dept-options')) {
     fireEvent.click(container)
   }
-  const names = Array.from(container.querySelectorAll('.input-dept-options li')).map((el) => el.textContent)
+  return container
+}
+
+function getOpenDeptOptions() {
+  return Array.from(document.querySelectorAll('.input-dept-options li')).map((el) => el.textContent)
+}
+
+// waitFor 안에서 DOM을 클릭(변경)하면 MutationObserver가 무한 재실행되므로,
+// 드롭다운을 먼저 열어 두고 waitFor 안에서는 읽기만 수행한다.
+async function waitForDeptOptions(assertion) {
+  const container = openDeptDropdown()
+  try {
+    await waitFor(() => {
+      assertion(getOpenDeptOptions())
+    })
+  } finally {
+    if (container.querySelector('.input-dept-options')) {
+      fireEvent.click(container)
+    }
+  }
+}
+
+function readDeptOptions() {
+  const container = openDeptDropdown()
+  const names = getOpenDeptOptions()
   fireEvent.click(container)
   return names
 }
@@ -483,8 +507,8 @@ describe('D1. 새 모듈 강의를 찾는 글로벌 학생', () => {
     await waitFor(() => {
       expect(axios.get).toHaveBeenCalledWith(`${DEPTS_URL}?year=2027&semester=1&campus=H2`)
     })
-    await waitFor(() => {
-      expect(readDeptOptions()).toContain('2027신규융합모듈')
+    await waitForDeptOptions((options) => {
+      expect(options).toContain('2027신규융합모듈')
     })
 
     selectOptionIn('.input-dept', '2027신규융합모듈')
@@ -576,8 +600,8 @@ describe('D3. 학과를 고르고 학기를 바꾼 학생', () => {
     axios.post.mockResolvedValueOnce({ data: [] })
 
     renderTimeSearch()
-    await waitFor(() => {
-      expect(readDeptOptions()).toContain('경제학전공')
+    await waitForDeptOptions((options) => {
+      expect(options).toContain('경제학전공')
     })
 
     // When: 경제학전공(KEEP01)을 고른 뒤 2학기로 바꾸고 검색한다
@@ -639,8 +663,8 @@ describe('D4. 없어진 학과를 골라 둔 학생', () => {
     axios.post.mockResolvedValueOnce({ data: [] })
 
     renderTimeSearch()
-    await waitFor(() => {
-      expect(readDeptOptions()).toContain('폐지예정학과')
+    await waitForDeptOptions((options) => {
+      expect(options).toContain('폐지예정학과')
     })
 
     // When: 폐지예정학과를 고른 뒤 2학기로 바꾸고 검색한다
@@ -914,8 +938,8 @@ describe('D9. 목록이 느리게 오는 학생', () => {
     })
 
     // Then: 서버 목록이 적용되더라도 사용자가 고른 경영학전공(ALAA1)이 그대로 유지된다
-    await waitFor(() => {
-      expect(readDeptOptions()).toEqual(['서버첫전공', '경영학전공'])
+    await waitForDeptOptions((options) => {
+      expect(options).toEqual(['서버첫전공', '경영학전공'])
     })
     expect(getSelectedDeptText()).toBe('경영학전공')
   })
@@ -981,7 +1005,9 @@ describe('D10. 서울과 글로벌, 전공·교양·기초 6개 조합', () => {
         expect(axios.get).toHaveBeenCalledWith(
           `${DEPTS_URL}?year=2026&semester=1&campus=${combo.campusCode}`,
         )
-        expect(readDeptOptions()).toContain(combo.deptName)
+      })
+      await waitForDeptOptions((options) => {
+        expect(options).toContain(combo.deptName)
       })
 
       selectOptionIn('.input-dept', combo.deptName)
@@ -1005,6 +1031,99 @@ describe('D10. 서울과 글로벌, 전공·교양·기초 6개 조합', () => {
     // 내장 목록의 기초 첫 항목도 서울/글로벌 모두 전체(7%)임을 함께 보장한다
     expect(basicSeoul[0]).toEqual({ name: '전체', code: '7%' })
     expect(basicGlobal[0]).toEqual({ name: '전체', code: '7%' })
+  })
+
+  it('교양에서 두 캠퍼스에 모두 있는 코드(305)를 고른 뒤 캠퍼스를 바꾸면 새 목록의 첫 학과로 돌아가고 요청도 일치한다', async () => {
+    // How: 서울과 글로벌 교양 모두 첫 항목 전체(3%)와 공통 코드 대학외국어(305)를 가진 상태로 준비한다
+    vi.setSystemTime(new Date(2026, 2, 10))
+    axios.post.mockResolvedValue({ data: [] })
+    renderTimeSearch()
+
+    // When: 서울 교양에서 대학외국어(305)를 고른 뒤 캠퍼스를 글로벌로 바꾸고 검색한다
+    selectOptionIn('.input-area', '교양')
+    selectOptionIn('.input-dept', '대학외국어')
+    expect(getSelectedDeptText()).toBe('대학외국어')
+
+    selectOptionIn('.input-campus', '글로벌')
+    clickSearch()
+
+    // Then: 305가 글로벌 교양에도 있지만 새 목록의 첫 학과(전체)로 돌아가고 dept_code도 3%로 요청된다
+    expect(getSelectedDeptText()).toBe(liberalGlobal[0].name)
+    await waitFor(() => {
+      expect(axios.post).toHaveBeenLastCalledWith(
+        TIMETABLE_URL,
+        expect.objectContaining({
+          campus: 'H2',
+          gubun: '2',
+          dept_code: liberalGlobal[0].code,
+        }),
+      )
+    })
+  })
+
+  it('전공에서 첫 번째가 아닌 학과를 고르고 교양으로 갔다가 전공으로 돌아오면 첫 학과가 보이고 요청도 일치한다', async () => {
+    // How: 서울 캠퍼스 전공 내장 목록과 빈 검색 응답을 준비한다
+    vi.setSystemTime(new Date(2026, 2, 10))
+    axios.post.mockResolvedValue({ data: [] })
+    renderTimeSearch()
+
+    // When: 전공에서 첫 번째가 아닌 경영학전공을 고르고 교양으로 바꿨다가 다시 전공으로 돌아와 검색한다
+    selectOptionIn('.input-dept', '경영학전공')
+    expect(getSelectedDeptText()).toBe('경영학전공')
+
+    selectOptionIn('.input-area', '교양')
+    selectOptionIn('.input-area', '전공')
+    clickSearch()
+
+    // Then: 이전에 고른 경영학전공이 아니라 전공 첫 학과가 보이고 요청 dept_code도 첫 학과 코드다
+    expect(getSelectedDeptText()).toBe(deptSeoul[0].name)
+    await waitFor(() => {
+      expect(axios.post).toHaveBeenLastCalledWith(
+        TIMETABLE_URL,
+        expect.objectContaining({
+          campus: 'H1',
+          gubun: '1',
+          dept_code: deptSeoul[0].code,
+        }),
+      )
+    })
+  })
+
+  it('4개 학기(1학기·여름학기·2학기·겨울학기)를 각각 고르면 목록 요청과 검색 요청의 semester가 1, 2, 3, 4다', async () => {
+    // How: 2026년 3월 10일(기본값 2026년 1학기)로 고정하고 빈 목록·검색 응답을 준비한다
+    vi.setSystemTime(new Date(2026, 2, 10))
+    axios.get.mockResolvedValue({ data: {} })
+    axios.post.mockResolvedValue({ data: [] })
+    renderTimeSearch()
+
+    const semesters = [
+      { label: '1학기', code: '1' },
+      { label: '여름학기', code: '2' },
+      { label: '2학기', code: '3' },
+      { label: '겨울학기', code: '4' },
+    ]
+
+    // When & Then: 각 학기를 고르고 검색할 때마다 목록 요청과 검색 요청의 semester 코드가 1, 2, 3, 4로 일치한다
+    for (const sem of semesters) {
+      selectOptionIn('.input-semester', sem.label)
+
+      await waitFor(() => {
+        expect(axios.get).toHaveBeenCalledWith(
+          `${DEPTS_URL}?year=2026&semester=${sem.code}&campus=H1`,
+        )
+      })
+
+      clickSearch()
+      await waitFor(() => {
+        expect(axios.post).toHaveBeenLastCalledWith(
+          TIMETABLE_URL,
+          expect.objectContaining({
+            year: '2026',
+            semester: sem.code,
+          }),
+        )
+      })
+    }
   })
 })
 
