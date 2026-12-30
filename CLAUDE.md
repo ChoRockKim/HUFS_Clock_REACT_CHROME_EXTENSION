@@ -63,7 +63,7 @@ TanStack React Query 5 + `PersistQueryClientProvider`로 캐시를 IndexedDB(`lo
 
 외부 API 서버는 `https://hufs-clock-api.vercel.app` 단일 오리진.
 
-오프라인/에러 처리 패턴: `isLoading && !data` / `isError && !data`로 캐시가 있으면 캐시를 그대로 표시하고, 캐시가 없을 때만 로딩·에러 UI를 노출한다. `src/queryClient.js`의 `shouldDehydrateQuery`는 기본 규칙(`success`만 저장)을 유지하되, `schoolData` 쿼리는 `error` 상태여도 데이터가 있고 `dataUpdatedAt`이 `maxAge`(3일) 이내면 영속 캐시에 보존한다(복원 시에도 3일 초과 `schoolData`는 제외). `MealTable.jsx`는 `src/utils/mealWeek.js`로 `dataUpdatedAt`이 한국 시간 일요일 0시 기준 이번 주인지 검사해 지난주 학식을 숨기고 안내 문구를 표시한다.
+오프라인/에러 처리 패턴: `isLoading && !data` / `isError && !data`로 캐시가 있으면 캐시를 그대로 표시하고, 캐시가 없을 때만 로딩·에러 UI를 노출한다. `src/queryClient.js`의 `shouldDehydrateQuery`는 기본 규칙(`success`만 저장)을 유지하되, `schoolData` 쿼리는 `error` 상태여도 데이터가 있고 `dataUpdatedAt`이 `maxAge`(3일) 이내면 영속 캐시에 보존한다(복원 시에도 3일 초과 `schoolData`는 제외). `MealTable.jsx`는 `src/utils/mealWeek.js`로 `dataUpdatedAt`이 한국 시간 일요일 0시 기준 이번 주인지 검사해 지난주 학식을 숨기고 안내 문구를 표시한다. 서울 캠퍼스 응답에 `faculty_meals` 필드가 있으면 `MealTable.jsx`가 학식 목록 아래에 `교수회관` 접두사로 오늘 석식을 함께 표시하며, 필드가 없거나 배열이 아니거나 빈 배열·오늘 메뉴 비어 있음·지난주 데이터·일요일이면 줄을 그리지 않는다.
 
 ### 앱 공지 시스템
 - 백엔드: `Hufs_Clock_API/app_notices.json`에 공지 배열 직접 편집 → `GET /api/app-notices`로 제공

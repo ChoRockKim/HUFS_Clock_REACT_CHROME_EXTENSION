@@ -4,6 +4,31 @@ import useStopSwiper from "../../hooks/useStopSwiper";
 import useSettingStore from "../../store/useSettingStore";
 import { isSameKstWeek } from "../../utils/mealWeek";
 
+function getTodayFacultyMeals(facultyMeals, todayDay, isCurrentWeek) {
+    if (!isCurrentWeek || todayDay < 1 || !Array.isArray(facultyMeals)) {
+        return [];
+    }
+
+    return facultyMeals.reduce((acc, item) => {
+        if (!item || typeof item !== 'object' || !Array.isArray(item.menus)) {
+            return acc;
+        }
+        const menuForToday = item.menus[todayDay - 1];
+        const name = typeof menuForToday?.name === 'string' ? menuForToday.name.trim() : '';
+        if (!name) {
+            return acc;
+        }
+        const time = typeof item.time === 'string' ? item.time.trim() : '';
+        const price = typeof menuForToday?.price === 'string' ? menuForToday.price.trim() : '';
+        acc.push({
+            label: time ? `교수회관 ${time}` : '교수회관',
+            name,
+            price,
+        });
+        return acc;
+    }, []);
+}
+
 export default function MealTable({ mealOn }) {
     const { selectedCampus } = useSettingStore();
     const { data, isLoading, isFetching, dataUpdatedAt } = useData();
@@ -15,12 +40,19 @@ export default function MealTable({ mealOn }) {
     const today = new Date()
     const todayDay = Number(today.getDay())
     const mealClass = mealOn ? "appear" : ""
-    const hasValidMeals = Boolean(data) && meals.length > 0 && isSameKstWeek(dataUpdatedAt);
+    const isCurrentWeek = Boolean(data) && isSameKstWeek(dataUpdatedAt);
+    const hasValidMeals = isCurrentWeek && meals.length > 0;
+    const facultyMealsForToday = getTodayFacultyMeals(data?.faculty_meals, todayDay, isCurrentWeek);
+    const hasFacultyMeals = facultyMealsForToday.length > 0;
     const isMealLoading = isLoading || isFetching;
 
     return(
         
-        <div className={`mealtable-container ${mealClass}`} {...stopSwiperHandlers} style={mealTableStyle}>
+        <div
+            className={`mealtable-container ${mealClass}${hasFacultyMeals ? " has-faculty-meals" : ""}`}
+            {...stopSwiperHandlers}
+            style={mealTableStyle}
+        >
             <div className="mealtable-header">🍽️ 오늘의 학식</div>
             {hasValidMeals ? (
                 meals.map((_, idx)=>{
@@ -33,6 +65,15 @@ export default function MealTable({ mealOn }) {
                         : "이번 주 학식 정보를 불러오지 못했습니다."}
                 </div>
             )}
+            {facultyMealsForToday.map((item, idx) => (
+                <div className="meal-datas" key={`faculty-${idx}`}>
+                    <div className="meal-time">⦁ {item.label}</div>
+                    <div className="meal-menu">
+                        {item.name}
+                        {item.price && <span> ({item.price})</span>}
+                    </div>
+                </div>
+            ))}
         </div>
     )
 }

@@ -75,6 +75,18 @@
         margin-bottom: 5px;
         flex-shrink: 0;
     }
+
+    &.has-faculty-meals {
+        height: auto;
+        min-height: 380px;
+        max-height: calc(100vh - 100px);
+        overflow-x: hidden;
+        overflow-y: auto;
+
+        .meal-datas {
+            flex-shrink: 0;
+        }
+    }
 }
 
 .meal-datas {
