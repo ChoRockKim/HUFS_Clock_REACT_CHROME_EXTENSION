@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import process from 'node:process'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, act } from '@testing-library/react'
+import { render, screen, act, fireEvent } from '@testing-library/react'
 import { SCHEDULE_CACHE_KEY, saveScheduleCache, loadScheduleCache } from './utils/scheduleCache'
 import { isSameKstWeek } from './utils/mealWeek'
 
@@ -267,7 +268,7 @@ describe('O3. 학교 사이트 크롤링이 실패한 날', () => {
     // Then: 저장본으로 종강 시계가 그대로 보이고 오류 문구도 뜨지 않으며 저장본도 지워지지 않는다
     expect(screen.getByText(/1학기 종강까지\.\.\./)).toBeInTheDocument()
     expect(screen.getByText(/\(6\.21\)/)).toBeInTheDocument()
-    expect(screen.queryByText(/오류가 발했습니다/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/오류가 발생했습니다/)).not.toBeInTheDocument()
     expect(window.localStorage.getItem(SCHEDULE_CACHE_KEY)).toBe(savedBefore)
     tab2.unmount()
   })
@@ -511,14 +512,17 @@ describe('O8. 처음 설치하고 바로 오프라인인 학생', () => {
     vi.setSystemTime(new Date('2026-04-15T03:00:00Z'))
     mockAxiosGet.mockRejectedValue(new Error('Network Error'))
 
-    // When: 새 탭을 연다
-    const tab = await openNewTab({ showNotice: true, showMeal: true })
+    // When: 새 탭을 연다 (학식 보기 버튼을 누르기 전 상태)
+    const tab = await openNewTab({ showNotice: true, showMeal: true, mealOn: false })
     await settleSession()
 
-    // Then: 종강 시계는 네트워크 안내 문구를, 공지사항은 실패 문구를 보여주고 학식은 표시되지 않는다
+    // Then: 종강 시계는 네트워크 안내 문구를, 공지사항은 실패 문구를 보여주고, 학식 창은 열기 전이므로 숨겨져 있다
     expect(screen.getByText('네트워크 연결을 확인해주세요.')).toBeInTheDocument()
     expect(screen.getByText('공지사항을 불러오지 못했습니다.')).toBeInTheDocument()
-    expect(screen.queryByText('🍽️ 오늘의 학식')).not.toBeInTheDocument()
+    const mealContainer = tab.container.querySelector('.mealtable-container')
+    expect(mealContainer).toBeInTheDocument()
+    expect(mealContainer).not.toHaveClass('appear')
+    expect(screen.getByText('이번 주 학식 정보를 불러오지 못했습니다.')).toBeInTheDocument()
     tab.unmount()
   })
 })
@@ -638,5 +642,134 @@ describe('O10. 공지사항·열람실·학식을 불러오지 못한 학생', (
     expect(mealMsg.className).toBe(noticeMsg.className)
     expect(mealMsg.className).toBe(libraryMsg.className)
     tabNewWeek.unmount()
+  })
+})
+
+describe('O11. 학식 데이터가 없는 학생', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    window.localStorage.clear()
+    mockAxiosGet.mockReset()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    window.localStorage.clear()
+  })
+
+  async function openMealToggleTab() {
+    vi.resetModules()
+    const [
+      { QueryClient },
+      { PersistQueryClientProvider },
+      { default: useSettingStore },
+      { queryClient: baseQueryClient, persistOptions },
+      { default: MealTable },
+    ] = await Promise.all([
+      import('@tanstack/react-query'),
+      import('@tanstack/react-query-persist-client'),
+      import('./store/useSettingStore'),
+      import('./queryClient.js'),
+      import('./components/MealTable/MealTable'),
+    ])
+
+    useSettingStore.setState({ selectedCampus: 'SEOUL' })
+
+    const client = new QueryClient({
+      defaultOptions: baseQueryClient.getDefaultOptions(),
+    })
+
+    function MealToggleHarness() {
+      const [mealOn, setMealOn] = useState(false)
+      return (
+        <PersistQueryClientProvider client={client} persistOptions={persistOptions}>
+          <button type="button" onClick={() => setMealOn((prev) => !prev)}>
+            🍽️ 학식 보기
+          </button>
+          <MealTable mealOn={mealOn} />
+        </PersistQueryClientProvider>
+      )
+    }
+
+    return render(<MealToggleHarness />)
+  }
+
+  it('데이터 없음 + 오프라인 상태에서 학식 보기를 누르면 제목과 안내 문구가 보인다', async () => {
+    // How: 처음 설치해 캐시가 비어 있고 네트워크 요청이 실패한다
+    vi.setSystemTime(new Date('2026-04-15T09:00:00Z'))
+    mockAxiosGet.mockRejectedValue(new Error('Network Error'))
+
+    const tab = await openMealToggleTab()
+    await settleSession()
+
+    // 버튼을 누르기 전에는 보이지 않는다
+    const mealBox = tab.container.querySelector('.mealtable-container')
+    expect(mealBox).not.toHaveClass('appear')
+
+    // When: 학식 보기 버튼을 누른다
+    fireEvent.click(screen.getByRole('button', { name: '🍽️ 학식 보기' }))
+
+    // Then: 학식 창이 열리며 제목과 안내 문구가 보인다
+    expect(mealBox).toHaveClass('appear')
+    expect(screen.getByText('🍽️ 오늘의 학식')).toBeInTheDocument()
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('이번 주 학식 정보를 불러오지 못했습니다.')
+    expect(status).toHaveClass('card-status-message')
+    tab.unmount()
+  })
+
+  it('불러오는 중 상태에서 학식 보기를 누르면 제목과 불러오는 중 문구가 보인다', async () => {
+    // How: 캐시가 비어 있고 네트워크 요청이 아직 응답하지 않는다
+    vi.setSystemTime(new Date('2026-04-15T09:00:00Z'))
+    mockAxiosGet.mockReturnValue(new Promise(() => {}))
+
+    const tab = await openMealToggleTab()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+
+    // 버튼을 누르기 전에는 보이지 않는다
+    const mealBox = tab.container.querySelector('.mealtable-container')
+    expect(mealBox).not.toHaveClass('appear')
+
+    // When: 학식 보기 버튼을 누른다
+    fireEvent.click(screen.getByRole('button', { name: '🍽️ 학식 보기' }))
+
+    // Then: 학식 창이 열리며 제목과 불러오는 중 문구가 보인다
+    expect(mealBox).toHaveClass('appear')
+    expect(screen.getByText('🍽️ 오늘의 학식')).toBeInTheDocument()
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('학식 정보를 불러오는 중입니다.')
+    expect(status).toHaveClass('card-status-message')
+    tab.unmount()
+  })
+
+  it('서버가 200에 빈 meals([])을 준 경우 학식 보기를 누르면 제목과 안내 문구가 보인다', async () => {
+    // How: 서버가 HTTP 200에 빈 학식 배열(meals: [])을 반환한다
+    vi.setSystemTime(new Date('2026-04-15T09:00:00Z'))
+    mockAxiosGet.mockResolvedValueOnce({
+      data: {
+        ...createSampleSchoolData(),
+        meals: [],
+      },
+    })
+
+    const tab = await openMealToggleTab()
+    await settleSession()
+
+    // 버튼을 누르기 전에는 보이지 않는다
+    const mealBox = tab.container.querySelector('.mealtable-container')
+    expect(mealBox).not.toHaveClass('appear')
+
+    // When: 학식 보기 버튼을 누른다
+    fireEvent.click(screen.getByRole('button', { name: '🍽️ 학식 보기' }))
+
+    // Then: 빈 창 대신 제목과 안내 문구가 보인다
+    expect(mealBox).toHaveClass('appear')
+    expect(screen.getByText('🍽️ 오늘의 학식')).toBeInTheDocument()
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('이번 주 학식 정보를 불러오지 못했습니다.')
+    expect(status).toHaveClass('card-status-message')
+    tab.unmount()
   })
 })

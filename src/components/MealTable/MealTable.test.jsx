@@ -31,7 +31,7 @@ describe('MealTable 오프라인 폴백', () => {
     vi.clearAllMocks()
   })
 
-  it('로딩 중이고 캐시가 없으면 아무것도 렌더링하지 않는다', () => {
+  it('로딩 중이고 캐시가 없으면 제목과 불러오는 중 문구를 보여주고, 열기 전에는 보이지 않는다', () => {
     useData.mockReturnValue({
       data: undefined,
       isLoading: true,
@@ -39,11 +39,15 @@ describe('MealTable 오프라인 폴백', () => {
       isFetching: true,
       dataUpdatedAt: 0,
     })
-    const { container } = render(<MealTable />)
-    expect(container.firstChild).toBeNull()
+    const { container } = render(<MealTable mealOn={false} />)
+    const box = container.querySelector('.mealtable-container')
+    expect(box).toBeInTheDocument()
+    expect(box).not.toHaveClass('appear')
+    expect(screen.getByText('🍽️ 오늘의 학식')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('학식 정보를 불러오는 중입니다.')
   })
 
-  it('에러가 나고 캐시도 없으면 아무것도 렌더링하지 않는다', () => {
+  it('에러가 나고 캐시도 없으면 제목과 이번 주 학식 안내 문구를 보여주고, 열기 전에는 보이지 않는다', () => {
     useData.mockReturnValue({
       data: undefined,
       isLoading: false,
@@ -51,8 +55,25 @@ describe('MealTable 오프라인 폴백', () => {
       isFetching: false,
       dataUpdatedAt: 0,
     })
-    const { container } = render(<MealTable />)
-    expect(container.firstChild).toBeNull()
+    const { container } = render(<MealTable mealOn={false} />)
+    const box = container.querySelector('.mealtable-container')
+    expect(box).toBeInTheDocument()
+    expect(box).not.toHaveClass('appear')
+    expect(screen.getByText('🍽️ 오늘의 학식')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('이번 주 학식 정보를 불러오지 못했습니다.')
+  })
+
+  it('서버가 빈 meals([])을 주면 제목과 이번 주 학식 안내 문구를 보여준다', () => {
+    useData.mockReturnValue({
+      data: { meals: [] },
+      isLoading: false,
+      isError: false,
+      isFetching: false,
+      dataUpdatedAt: FIXED_WEDNESDAY.getTime(),
+    })
+    render(<MealTable mealOn />)
+    expect(screen.getByText('🍽️ 오늘의 학식')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('이번 주 학식 정보를 불러오지 못했습니다.')
   })
 
   it('에러가 나도 이번 주 캐시 데이터가 있으면 학식 정보를 그대로 보여준다', () => {
@@ -63,7 +84,7 @@ describe('MealTable 오프라인 폴백', () => {
       isFetching: false,
       dataUpdatedAt: FIXED_WEDNESDAY.getTime(),
     })
-    const { container } = render(<MealTable />)
+    const { container } = render(<MealTable mealOn />)
     expect(container.querySelector('.mealtable-container')).toBeInTheDocument()
     expect(screen.getByText(todayMenuName)).toBeInTheDocument()
   })

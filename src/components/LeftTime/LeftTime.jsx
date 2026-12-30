@@ -13,7 +13,7 @@ export default function LeftTime() {
         if (isLoading && !data) return <div className="loading-text">불러오는 중....</div>;
         if (isError && !data) return <div className="error-text">네트워크 연결을 확인해주세요.</div>;
         if (!data) return null;
-        return <div className="error-text">오류가 발했습니다. <br/>관리자에게 문의해주세요.</div>;
+        return <div className="error-text">오류가 발생했습니다. <br/>관리자에게 문의해주세요.</div>;
     }
 
     const today = new Date();
@@ -32,7 +32,7 @@ export default function LeftTime() {
 
     // null 체크: 필수 날짜 데이터가 없으면 에러 처리
     if (!firstStart || !firstEnd) {
-        return <div className="error-text">오류가 발했습니다. <br/>관리자에게 문의해주세요.</div>;
+        return <div className="error-text">오류가 발생했습니다. <br/>관리자에게 문의해주세요.</div>;
     }
 
     // 2학기 일정이 없으면 1학기만 사용

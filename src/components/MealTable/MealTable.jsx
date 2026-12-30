@@ -6,32 +6,29 @@ import { isSameKstWeek } from "../../utils/mealWeek";
 
 export default function MealTable({ mealOn }) {
     const { selectedCampus } = useSettingStore();
-    const { data, isError, isLoading, isFetching, dataUpdatedAt } = useData();
+    const { data, isLoading, isFetching, dataUpdatedAt } = useData();
     const stopSwiperHandlers = useStopSwiper();
     
     const mealTableStyle = selectedCampus === "GLOBAL" ? { height: 'auto' } : {};
 
-    if (isLoading && !data) return null;
-    if (isError && !data) return null;
-    if (!data) return null;
-
-    const meals = data?.meals || [];
+    const meals = Array.isArray(data?.meals) ? data.meals : [];
     const today = new Date()
     const todayDay = Number(today.getDay())
     const mealClass = mealOn ? "appear" : ""
-    const isCurrentWeek = isSameKstWeek(dataUpdatedAt);
+    const hasValidMeals = Boolean(data) && meals.length > 0 && isSameKstWeek(dataUpdatedAt);
+    const isMealLoading = isLoading || isFetching;
 
     return(
         
         <div className={`mealtable-container ${mealClass}`} {...stopSwiperHandlers} style={mealTableStyle}>
             <div className="mealtable-header">🍽️ 오늘의 학식</div>
-            {isCurrentWeek ? (
+            {hasValidMeals ? (
                 meals.map((_, idx)=>{
                     return <MealData meals={meals} idx={idx} key={idx} todayDay={todayDay}/>
                 })
             ) : (
                 <div className="card-status-message" role="status">
-                    {isFetching
+                    {isMealLoading
                         ? "학식 정보를 불러오는 중입니다."
                         : "이번 주 학식 정보를 불러오지 못했습니다."}
                 </div>
