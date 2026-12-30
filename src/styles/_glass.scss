@@ -1,0 +1,37 @@
+@use 'tokens';
+
+$bg: tokens.$glass-bg-white-05 !default;
+$show-after-background: true !default;
+
+%glass-card {
+  background: $bg;
+  backdrop-filter: blur(tokens.$glass-blur);
+  -webkit-backdrop-filter: blur(tokens.$glass-blur);
+  border-radius: tokens.$glass-radius;
+  border: tokens.$glass-border;
+  box-shadow: tokens.$glass-shadow;
+  position: relative;
+  overflow: hidden;
+}
+
+%glass-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: tokens.$glass-highlight-top;
+}
+
+%glass-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 100%;
+  @if $show-after-background {
+    background: tokens.$glass-highlight-left;
+  }
+}

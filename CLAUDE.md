@@ -63,6 +63,8 @@ TanStack React Query 5 + `PersistQueryClientProvider`로 캐시를 IndexedDB(`lo
 
 외부 API 서버는 `https://hufs-clock-api.vercel.app` 단일 오리진.
 
+API 문서(OpenAPI 3.1) 최신본 주소는 `https://raw.githubusercontent.com/ChoRockKim/Hufs_Clock_API/main/openapi.yaml`이며, API를 다루는 작업 전에 이 주소에서 최신본을 읽는다. 옛 버전이 되므로 이 레포에 복사해 두지 않는다. 손으로 쓰는 문서라 실제 응답과 다르면 실제 응답이 맞다.
+
 오프라인/에러 처리 패턴: `isLoading && !data` / `isError && !data`로 캐시가 있으면 캐시를 그대로 표시하고, 캐시가 없을 때만 로딩·에러 UI를 노출한다. `src/queryClient.js`의 `shouldDehydrateQuery`는 기본 규칙(`success`만 저장)을 유지하되, `schoolData` 쿼리는 `error` 상태여도 데이터가 있고 `dataUpdatedAt`이 `maxAge`(3일) 이내면 영속 캐시에 보존한다(복원 시에도 3일 초과 `schoolData`는 제외). `onlineManager`는 `navigator.onLine`을 보지 않고 `true`로 시작하므로, `queryClient.js`의 `setupOnlineRefetch`가 `window`의 `online` 이벤트마다 화면에서 쓰는 쿼리 중 낡았거나 실패한 것을 다시 요청한다(`cancelRefetch: false`). `navigator.onLine`이 잘못 `false`인 컴퓨터가 있어 `onlineManager.setOnline(navigator.onLine)`은 쓰지 않는다. `MealTable.jsx`는 `src/utils/mealWeek.js`로 `dataUpdatedAt`이 한국 시간 일요일 0시 기준 이번 주인지 검사해 지난주 학식을 숨기고 안내 문구를 표시한다. 서울 캠퍼스 응답에 `faculty_meals` 필드가 있으면 `MealTable.jsx`가 학식 목록 아래에 `교수회관` 접두사로 오늘 석식을 함께 표시하며, 필드가 없거나 배열이 아니거나 빈 배열·오늘 메뉴 비어 있음·지난주 데이터·일요일이면 줄을 그리지 않는다.
 
 ### 앱 공지 시스템
@@ -102,5 +104,8 @@ API 응답 `data.schedule`의 `first_start`, `first_end`, `second_start`, `secon
 `src/utils/scheduleCache.js`가 유효한 `first_start`·`first_end`(`MM.DD`)가 포함된 서버 응답을 받을 때마다 학사일정만 별도로 `localStorage`(`hufs-clock-schedule-cache`, 두 캠퍼스 공용)에 저장한다. `LeftTime.jsx`는 서버 일정이 유효하면 이를 쓰고, 로딩 중·오프라인·빈 `schedule: {}` 응답일 때는 한국 시간 기준 같은 학년도(3월 1일 ~ 다음 해 2월 말일)에 저장된 저장본으로 폴백한다.
 
 ### 스타일
-컴포넌트마다 동명의 `.scss` 파일이 쌍으로 존재. 전역 스타일은 `src/index.scss`, App 레벨 배경·레이아웃은 `src/App.scss`.
-글래스모피즘 공통 스타일은 각 `.scss` 파일 상단의 `%glass-card` placeholder로 정의하고 `@extend`로 사용.
+컴포넌트마다 동명의 `.scss` 파일이 쌍으로 존재. 전역 스타일과 `hufs-font-m` `@font-face` 선언은 `src/index.scss`에 한 번만 두고, App 레벨 배경·레이아웃은 `src/App.scss`에 둔다.
+공통 스타일은 `src/styles/` 아래 Sass partial로 분리해 각 `.scss` 파일에서 `@use`로 가져다 쓴다:
+- `src/styles/_tokens.scss` — 폰트명, 글래스 카드 배경색·표면 값, 기본 글자 그림자(`$text-shadow-basic`) Sass 변수
+- `src/styles/_glass.scss` — `%glass-card`(및 `::before`, `::after`) placeholder. 배경색은 `@use '.../styles/glass' with ($bg: ...)`로 지정하고(기본값 `tokens.$glass-bg-white-05`), `::after` 그라데이션 제외가 필요하면 `$show-after-background: false`를 전달한다. 기존 선언 순서를 유지하기 위해 `@extend %glass-card`로 사용.
+- `src/styles/_text-shadow.scss` — `%text-shadow-basic` placeholder (`@extend %text-shadow-basic` 또는 `tokens.$text-shadow-basic` 직접 참조).

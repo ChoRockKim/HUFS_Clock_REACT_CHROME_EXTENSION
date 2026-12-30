@@ -273,7 +273,7 @@ describe('배경 순환 (bgIndex)', () => {
 
 describe('M1. 2026년 7월 이전 버전을 쓰던 학생 (버전 0 저장본)', () => {
   it('업데이트 뒤 새 탭을 열어도 저장된 값이 상태와 디스크에 모두 남고 없던 항목은 기본값으로 채워진다', async () => {
-    // How: customBookmarkCount, bgIndex, isBookmarkPinned, lastSeenNoticeId가 없는 버전 0 저장본을 준비한다
+    // Given: customBookmarkCount, bgIndex, isBookmarkPinned, lastSeenNoticeId가 없는 버전 0 저장본을 준비한다
     const legacyV0State = {
       selectedCampus: 'SEOUL',
       userName: '외대생',
@@ -323,7 +323,7 @@ describe('M1. 2026년 7월 이전 버전을 쓰던 학생 (버전 0 저장본)',
 
 describe('M2. 더 높은 버전 번호의 저장본', () => {
   it('현재 버전보다 높은 버전(2) 저장본으로 새 탭을 열어도 값이 그대로 남아 있다', async () => {
-    // How: 현재 version(1)보다 높은 version 2 저장본을 준비한다
+    // Given: 현재 version(1)보다 높은 version 2 저장본을 준비한다
     const v2State = {
       selectedCampus: 'GLOBAL',
       userName: '상위버전유저',
@@ -372,7 +372,7 @@ describe('M2. 더 높은 버전 번호의 저장본', () => {
 
 describe('M3. 버전 1 저장본', () => {
   it('버전 1 저장본으로 새 탭을 열면 기존과 동일하게 복원된다', async () => {
-    // How: 현재와 동일한 version 1 저장본을 준비한다
+    // Given: 현재와 동일한 version 1 저장본을 준비한다
     const saved = makeSavedState()
     const { chrome, disk } = createFakeChrome({
       initial: { [STORE_KEY]: saved },

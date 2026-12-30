@@ -147,7 +147,7 @@ describe('O1. 온라인으로 한 번 쓴 학생', () => {
   })
 
   it('오프라인으로 연속 두 번 이상 새로 열어도 매번 종강 시계와 캐시된 학교 데이터가 유지된다', async () => {
-    // How: 실제 QueryClient, persistOptions, localStorage로 온라인 1회 저장 후 오프라인 복원→갱신 실패→저장→복원을 반복한다
+    // Given: 실제 QueryClient, persistOptions, localStorage로 온라인 1회 저장 후 오프라인 복원→갱신 실패→저장→복원을 반복한다
     vi.setSystemTime(new Date('2026-04-15T03:00:00Z')) // 2026-04-15 12:00 KST
     mockAxiosGet.mockResolvedValueOnce({ data: createSampleSchoolData({ noticeTitle: '중간고사 일정 안내' }) })
 
@@ -198,7 +198,7 @@ describe('O2. 마지막 접속에서 3일이 지난 학생', () => {
   })
 
   it('3일 사이 오프라인으로 여러 번 열었더라도 3일이 지나면 종강 시계는 보이고 옛 공지는 남지 않는다', async () => {
-    // How: Day 0 온라인 접속 후 Day 1, Day 2에 오프라인으로 여러 번 열어 캐시 재저장을 거친다
+    // Given: Day 0 온라인 접속 후 Day 1, Day 2에 오프라인으로 여러 번 열어 캐시 재저장을 거친다
     const day0 = new Date('2026-04-15T03:00:00Z').getTime()
     vi.setSystemTime(day0)
     mockAxiosGet.mockResolvedValueOnce({ data: createSampleSchoolData({ noticeTitle: '3일 전 옛 공지' }) })
@@ -250,7 +250,7 @@ describe('O3. 학교 사이트 크롤링이 실패한 날', () => {
   })
 
   it('서버가 200에 빈 schedule({})을 주면 저장본으로 종강 시계가 보이고 저장본이 지워지지 않는다', async () => {
-    // How: 먼저 정상 학사일정을 받아 저장본을 만들어 둔다
+    // Given: 먼저 정상 학사일정을 받아 저장본을 만들어 둔다
     const day0 = new Date('2026-04-15T03:00:00Z').getTime()
     vi.setSystemTime(day0)
     mockAxiosGet.mockResolvedValueOnce({ data: createSampleSchoolData() })
@@ -295,7 +295,7 @@ describe('O4. 지난주에 학식을 받은 학생', () => {
   })
 
   it('새 주에 오프라인으로 학식을 열면 지난주 메뉴 대신 안내 문구가 보인다', async () => {
-    // How: 토요일(2026-04-11 12:00 KST)에 온라인으로 학식을 받아 저장한다
+    // Given: 토요일(2026-04-11 12:00 KST)에 온라인으로 학식을 받아 저장한다
     vi.setSystemTime(new Date('2026-04-11T03:00:00Z'))
     mockAxiosGet.mockResolvedValueOnce({
       data: createSampleSchoolData({ mondayMenu: '지난주 월요일 메뉴' }),
@@ -340,7 +340,7 @@ describe('O5. 일요일에 학식을 받은 학생', () => {
   })
 
   it('일요일에 받은 학식을 월요일에 오프라인으로 열면 이번 주 메뉴가 보인다', async () => {
-    // How: 일요일(2026-04-12 00:00 KST)에 온라인으로 새 주 학식을 받아 저장한다
+    // Given: 일요일(2026-04-12 00:00 KST)에 온라인으로 새 주 학식을 받아 저장한다
     vi.setSystemTime(new Date('2026-04-11T15:00:00Z')) // 2026-04-12 00:00:00 KST
     mockAxiosGet.mockResolvedValueOnce({
       data: createSampleSchoolData({ mondayMenu: '일요일에 받은 월요일 제육' }),
@@ -364,7 +364,7 @@ describe('O5. 일요일에 학식을 받은 학생', () => {
   })
 
   it('한국 시간 토요일 23:59와 일요일 0:00 경계 및 해외 시간대에서도 한국 시간 기준으로 주를 판정한다', async () => {
-    // How: 한국 시간 토요일 23:59:59, 일요일 00:00:00, 월요일 18:00 타임스탬프를 준비한다
+    // Given: 한국 시간 토요일 23:59:59, 일요일 00:00:00, 월요일 18:00 타임스탬프를 준비한다
     const sat2359Kst = new Date('2026-04-11T14:59:59Z').getTime() // 2026-04-11 23:59:59 KST
     const sun0000Kst = new Date('2026-04-11T15:00:00Z').getTime() // 2026-04-12 00:00:00 KST
     const mon1800Kst = new Date('2026-04-13T09:00:00Z').getTime() // 2026-04-13 18:00:00 KST
@@ -413,7 +413,7 @@ describe('O6. 해가 바뀐 학생', () => {
   })
 
   it('12월에 받은 저장본으로 1월에 오프라인으로 열면 올해 3월 개강 시계가 보이고, 3월 1일 이후에는 쓰지 않는다', async () => {
-    // How: 2025년 12월 10일(2025학년도)에 받은 학사일정 저장본을 준비한다
+    // Given: 2025년 12월 10일(2025학년도)에 받은 학사일정 저장본을 준비한다
     const dec2025 = new Date('2025-12-10T03:00:00Z').getTime()
     saveScheduleCache(
       {
@@ -463,7 +463,7 @@ describe('O7. 다시 온라인이 된 학생', () => {
   })
 
   it('새 일정을 받으면 화면과 저장본이 모두 새 일정으로 바뀐다', async () => {
-    // How: 기존 학사일정(6.21 종강)이 localStorage에 저장되어 있다
+    // Given: 기존 학사일정(6.21 종강)이 localStorage에 저장되어 있다
     const now = new Date('2026-04-15T03:00:00Z').getTime()
     vi.setSystemTime(now)
     saveScheduleCache(
@@ -516,7 +516,7 @@ describe('O8. 처음 설치하고 바로 오프라인인 학생', () => {
   })
 
   it('저장된 데이터가 없는 상태로 오프라인에서 새 탭을 열면 기존과 같은 네트워크 안내 문구가 보인다', async () => {
-    // How: localStorage가 비어 있고 네트워크 요청이 실패한다
+    // Given: localStorage가 비어 있고 네트워크 요청이 실패한다
     vi.setSystemTime(new Date('2026-04-15T03:00:00Z'))
     mockAxiosGet.mockRejectedValue(new Error('Network Error'))
 
@@ -549,7 +549,7 @@ describe('O9. 저장본이 깨졌거나 localStorage를 못 쓰는 학생', () =
   })
 
   it('저장본 JSON이 깨져 있어도 화면이 죽지 않고 온라인이면 정상으로 보인다', async () => {
-    // How: React Query 캐시와 학사일정 저장본 모두 깨진 문자열을 넣어 둔다
+    // Given: React Query 캐시와 학사일정 저장본 모두 깨진 문자열을 넣어 둔다
     vi.setSystemTime(new Date('2026-04-15T03:00:00Z'))
     window.localStorage.setItem('REACT_QUERY_OFFLINE_CACHE', '{broken-json')
     window.localStorage.setItem(SCHEDULE_CACHE_KEY, '{corrupted-schedule')
@@ -568,7 +568,7 @@ describe('O9. 저장본이 깨졌거나 localStorage를 못 쓰는 학생', () =
   })
 
   it('localStorage 읽기와 쓰기가 모두 실패해도 학교 데이터 요청이 실패하지 않고 정상으로 보인다', async () => {
-    // How: localStorage의 getItem/setItem/removeItem이 모두 예외를 던지도록 만든다
+    // Given: localStorage의 getItem/setItem/removeItem이 모두 예외를 던지도록 만든다
     vi.setSystemTime(new Date('2026-04-15T03:00:00Z'))
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('SecurityError')
@@ -607,7 +607,7 @@ describe('O10. 공지사항·열람실·학식을 불러오지 못한 학생', (
   })
 
   it('세 카드 모두 제목이 남아 있고 같은 스타일 클래스와 role="status"의 안내 문구가 보인다', async () => {
-    // How: 공지사항·열람실은 캐시 없이 오프라인 실패 상태로, 학식은 지난주 캐시만 있는 오프라인 실패 상태로 준비한다
+    // Given: 공지사항·열람실은 캐시 없이 오프라인 실패 상태로, 학식은 지난주 캐시만 있는 오프라인 실패 상태로 준비한다
     vi.setSystemTime(new Date('2026-04-13T09:00:00Z')) // 월요일 18:00 KST
     mockAxiosGet.mockRejectedValue(new Error('Network Error'))
 
@@ -703,7 +703,7 @@ describe('O11. 학식 데이터가 없는 학생', () => {
   }
 
   it('데이터 없음 + 오프라인 상태에서 학식 보기를 누르면 제목과 안내 문구가 보인다', async () => {
-    // How: 처음 설치해 캐시가 비어 있고 네트워크 요청이 실패한다
+    // Given: 처음 설치해 캐시가 비어 있고 네트워크 요청이 실패한다
     vi.setSystemTime(new Date('2026-04-15T09:00:00Z'))
     mockAxiosGet.mockRejectedValue(new Error('Network Error'))
 
@@ -727,7 +727,7 @@ describe('O11. 학식 데이터가 없는 학생', () => {
   })
 
   it('불러오는 중 상태에서 학식 보기를 누르면 제목과 불러오는 중 문구가 보인다', async () => {
-    // How: 캐시가 비어 있고 네트워크 요청이 아직 응답하지 않는다
+    // Given: 캐시가 비어 있고 네트워크 요청이 아직 응답하지 않는다
     vi.setSystemTime(new Date('2026-04-15T09:00:00Z'))
     mockAxiosGet.mockReturnValue(new Promise(() => {}))
 
@@ -753,7 +753,7 @@ describe('O11. 학식 데이터가 없는 학생', () => {
   })
 
   it('서버가 200에 빈 meals([])을 준 경우 학식 보기를 누르면 제목과 안내 문구가 보인다', async () => {
-    // How: 서버가 HTTP 200에 빈 학식 배열(meals: [])을 반환한다
+    // Given: 서버가 HTTP 200에 빈 학식 배열(meals: [])을 반환한다
     vi.setSystemTime(new Date('2026-04-15T09:00:00Z'))
     mockAxiosGet.mockResolvedValueOnce({
       data: {

@@ -95,7 +95,7 @@ beforeEach(() => {
 
 describe('N1. 새 공지가 온 학생', () => {
   it('새 탭을 열어도 공지가 저절로 뜨지 않고, 버튼에 빨간 원이 있으며, 읽음으로 저장되지 않는다', async () => {
-    // How: 5번 공지까지 읽은 상태에서 7번 새 공지가 내려오도록 준비한다
+    // Given: 5번 공지까지 읽은 상태에서 7번 새 공지가 내려오도록 준비한다
     useSettingStore.setState({ lastSeenNoticeId: 5, hasHydrated: true })
     axios.get.mockResolvedValueOnce({ data: sampleNotices })
 
@@ -117,7 +117,7 @@ describe('N1. 새 공지가 온 학생', () => {
 
 describe('N2. 새 공지를 읽는 학생', () => {
   it('버튼을 누르면 최신 공지가 뜨고, 원이 사라지고, 최신 id가 저장된다', async () => {
-    // How: 5번 공지까지 읽은 상태에서 7번 새 공지가 도착한 새 탭을 연다
+    // Given: 5번 공지까지 읽은 상태에서 7번 새 공지가 도착한 새 탭을 연다
     useSettingStore.setState({ lastSeenNoticeId: 5, hasHydrated: true })
     axios.get.mockResolvedValueOnce({ data: sampleNotices })
     const { container } = renderNewTab()
@@ -151,7 +151,7 @@ describe('N2. 새 공지를 읽는 학생', () => {
 
 describe('N3. 이미 읽은 학생', () => {
   it('새 탭을 다시 열면 원이 없고, 버튼을 누르면 공지를 다시 볼 수 있다', async () => {
-    // How: 최신 공지(7번)를 이미 읽은 상태로 설정한다
+    // Given: 최신 공지(7번)를 이미 읽은 상태로 설정한다
     useSettingStore.setState({ lastSeenNoticeId: 7, hasHydrated: true })
     axios.get.mockResolvedValueOnce({ data: sampleNotices })
 
@@ -177,7 +177,7 @@ describe('N3. 이미 읽은 학생', () => {
   })
 
   it('저장된 id가 최신 공지 id보다 크면 버튼을 눌러도 더 작은 id로 되돌리지 않는다', async () => {
-    // How: 저장된 id가 10이고 서버에서 7번 공지가 내려오는 상황을 만든다
+    // Given: 저장된 id가 10이고 서버에서 7번 공지가 내려오는 상황을 만든다
     useSettingStore.setState({ lastSeenNoticeId: 10, hasHydrated: true })
     axios.get.mockResolvedValueOnce({ data: sampleNotices })
     const { container } = renderNewTab()
@@ -203,7 +203,7 @@ describe('N3. 이미 읽은 학생', () => {
 
 describe('N4. 읽은 뒤 더 새로운 공지가 온 학생', () => {
   it('새 탭을 열면 원이 다시 보인다', async () => {
-    // How: 7번 공지를 읽은 뒤 8번 새 공지가 올라온 상태를 준비한다
+    // Given: 7번 공지를 읽은 뒤 8번 새 공지가 올라온 상태를 준비한다
     useSettingStore.setState({ lastSeenNoticeId: 7, hasHydrated: true })
     axios.get.mockResolvedValueOnce({
       data: [
@@ -227,7 +227,7 @@ describe('N4. 읽은 뒤 더 새로운 공지가 온 학생', () => {
 
 describe('N5. 처음 설치한 학생', () => {
   it('lastSeenNoticeId가 null인 상태에서 새 탭을 열면 원이 보인다', async () => {
-    // How: 처음 설치해 lastSeenNoticeId가 null이고 복원이 끝난 상태로 설정한다
+    // Given: 처음 설치해 lastSeenNoticeId가 null이고 복원이 끝난 상태로 설정한다
     useSettingStore.setState({ lastSeenNoticeId: null, hasHydrated: true })
     axios.get.mockResolvedValueOnce({ data: sampleNotices })
 
@@ -245,7 +245,7 @@ describe('N5. 처음 설치한 학생', () => {
 
 describe('N6. 설정을 아직 불러오는 중', () => {
   it('공지가 먼저 도착해도 복원 전에는 원이 안 보이고, 버튼을 눌러도 읽음이 저장되지 않으며, 복원 뒤에는 저장된 값에 맞게 보인다', async () => {
-    // How: 설정 복원이 아직 끝나지 않은 상태에서 7번 공지가 먼저 도착하도록 준비한다
+    // Given: 설정 복원이 아직 끝나지 않은 상태에서 7번 공지가 먼저 도착하도록 준비한다
     useSettingStore.setState({ lastSeenNoticeId: null, hasHydrated: false })
     axios.get.mockResolvedValueOnce({ data: sampleNotices })
 
@@ -279,7 +279,7 @@ describe('N6. 설정을 아직 불러오는 중', () => {
   })
 
   it('복원 뒤에 이미 읽은 id로 복원되면 원이 보이지 않는다', async () => {
-    // How: 복원 전 상태에서 7번 공지가 먼저 도착한다
+    // Given: 복원 전 상태에서 7번 공지가 먼저 도착한다
     useSettingStore.setState({ lastSeenNoticeId: null, hasHydrated: false })
     axios.get.mockResolvedValueOnce({ data: sampleNotices })
 
@@ -303,7 +303,7 @@ describe('N6. 설정을 아직 불러오는 중', () => {
 
 describe('N7. 공지가 없거나 불러오지 못했을 때', () => {
   it('공지 목록이 비어 있으면 원이 없고, 버튼을 누르면 안내 토스트만 뜨고 읽음이 저장되지 않는다', async () => {
-    // How: 5번 공지까지 읽은 상태에서 서버가 빈 공지 목록을 돌려주도록 설정한다
+    // Given: 5번 공지까지 읽은 상태에서 서버가 빈 공지 목록을 돌려주도록 설정한다
     useSettingStore.setState({ lastSeenNoticeId: 5, hasHydrated: true })
     axios.get.mockResolvedValueOnce({ data: [] })
 
@@ -327,7 +327,7 @@ describe('N7. 공지가 없거나 불러오지 못했을 때', () => {
   })
 
   it('공지를 불러오지 못하면 원이 없고, 버튼을 누르면 안내 토스트만 뜨고 읽음이 저장되지 않는다', async () => {
-    // How: 5번 공지까지 읽은 상태에서 공지 API 요청이 실패하도록 설정한다
+    // Given: 5번 공지까지 읽은 상태에서 공지 API 요청이 실패하도록 설정한다
     useSettingStore.setState({ lastSeenNoticeId: 5, hasHydrated: true })
     axios.get.mockRejectedValueOnce(new Error('network error'))
 
@@ -353,7 +353,7 @@ describe('N7. 공지가 없거나 불러오지 못했을 때', () => {
 
 describe('N8. 탭을 여러 개 연 학생', () => {
   it('다른 탭에서 읽어 스토어의 lastSeenNoticeId가 바뀌면 이 탭에서도 원이 사라진다', async () => {
-    // How: 두 개의 탭이 열려 있고 둘 다 7번 새 공지의 빨간 원이 보이는 상태를 만든다
+    // Given: 두 개의 탭이 열려 있고 둘 다 7번 새 공지의 빨간 원이 보이는 상태를 만든다
     useSettingStore.setState({ lastSeenNoticeId: 5, hasHydrated: true })
     axios.get.mockResolvedValue({ data: sampleNotices })
 
@@ -376,7 +376,7 @@ describe('N8. 탭을 여러 개 연 학생', () => {
   })
 
   it('외부 동기화(rehydrate)로 스토어의 lastSeenNoticeId가 갱신되면 열려 있던 탭의 원이 사라진다', async () => {
-    // How: 7번 새 공지의 빨간 원이 보이는 탭을 열어 둔다
+    // Given: 7번 새 공지의 빨간 원이 보이는 탭을 열어 둔다
     useSettingStore.setState({ lastSeenNoticeId: 5, hasHydrated: true })
     axios.get.mockResolvedValueOnce({ data: sampleNotices })
 

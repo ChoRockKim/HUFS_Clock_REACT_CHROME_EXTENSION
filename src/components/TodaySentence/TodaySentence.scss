@@ -1,7 +1,4 @@
-@font-face{
-  font-family:'hufs-font-m';
-  src : url(../../../public/한국외대체M.ttf)
-}
+@use '../../styles/tokens';
 
 .today-sentence {
     color: white;
@@ -15,8 +12,7 @@
     font-size: 15px;
     opacity: 0.8;
     font-family: 'hufs-font-m';
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), 
-               0 4px 8px rgba(0, 0, 0, 0.2);
+    text-shadow: tokens.$text-shadow-basic;
 }
 
 .right-side {
@@ -25,6 +21,5 @@
   font-family: 'hufs-font-m';
   color: white;
   font-size: 25px;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), 
-                0 4px 8px rgba(0, 0, 0, 0.2);
+  text-shadow: tokens.$text-shadow-basic;
 }

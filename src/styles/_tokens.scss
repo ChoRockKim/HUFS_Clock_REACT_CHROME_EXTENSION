@@ -1,0 +1,37 @@
+// 타이포그래피
+$font-family-base: 'hufs-font-m';
+
+// 글래스 카드 배경색 (현재 사용 중인 값을 그대로 유지)
+$glass-bg-white-05: rgba(255, 255, 255, 0.05);
+$glass-bg-black-05: rgba(0, 0, 0, 0.05);
+$glass-bg-black-15: rgba(0, 0, 0, 0.15);
+$glass-bg-black-20: rgba(0, 0, 0, 0.2);
+$glass-bg-black-30: rgba(0, 0, 0, 0.3);
+$glass-bg-black-35: rgba(0, 0, 0, 0.35);
+
+// 글래스 카드 표면
+$glass-blur: 5px;
+$glass-radius: 20px;
+$glass-border: 1px solid rgba(255, 255, 255, 0.1);
+$glass-shadow:
+  0 8px 32px rgba(0, 0, 0, 0.1),
+  inset 0 1px 0 rgba(255, 255, 255, 0.5),
+  inset 0 -1px 0 rgba(255, 255, 255, 0.1),
+  inset 0 0 0px 0px rgba(255, 255, 255, 0);
+$glass-highlight-top: linear-gradient(
+  90deg,
+  transparent,
+  rgba(255, 255, 255, 0.8),
+  transparent
+);
+$glass-highlight-left: linear-gradient(
+  180deg,
+  rgba(255, 255, 255, 0.8),
+  transparent,
+  rgba(255, 255, 255, 0.3)
+);
+
+// 글자 그림자
+$text-shadow-basic:
+  0 2px 4px rgba(0, 0, 0, 0.3),
+  0 4px 8px rgba(0, 0, 0, 0.2);

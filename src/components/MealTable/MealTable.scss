@@ -1,53 +1,5 @@
-// 글래스모피즘 변수 저장
-%glass-card {
-  background: rgba(0, 0, 0, 0.15);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 
-    0 8px 32px rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 0 0px 0px rgba(255, 255, 255, 0);
-  position: relative;
-  overflow: hidden;
-}
-
-%glass-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.8),
-    transparent
-  );
-}
-
-%glass-card::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1px;
-  height: 100%;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.8),
-    transparent,
-    rgba(255, 255, 255, 0.3)
-  );
-}
-
-@font-face{
-  font-family:'hufs-font-m';
-  src : url(../../../public/한국외대체M.ttf)
-}
+@use '../../styles/tokens';
+@use '../../styles/glass' with ($bg: tokens.$glass-bg-black-15);
 
 .mealtable-container {
     display: flex;
@@ -61,8 +13,7 @@
     color: white;
     padding: 15px;
     font-family: 'hufs-font-m';
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3),
-               0 4px 8px rgba(0, 0, 0, 0.2);
+    text-shadow: tokens.$text-shadow-basic;
     z-index: 5;
 
     visibility: hidden;
