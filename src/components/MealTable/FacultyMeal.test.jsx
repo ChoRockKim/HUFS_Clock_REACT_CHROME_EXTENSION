@@ -378,3 +378,39 @@ describe('F6. 일요일과 토요일', () => {
     tabSat.unmount()
   })
 })
+
+describe('P4. 글로벌캠퍼스이고 응답에 faculty_meals가 있는 학생', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    window.localStorage.clear()
+    mockAxiosGet.mockReset()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    window.localStorage.clear()
+  })
+
+  it('글로벌캠퍼스 응답에 faculty_meals가 들어 있어도 교수회관 줄이 보이지 않는다', async () => {
+    // Given: 글로벌캠퍼스이고 서버 응답에 이번 주 faculty_meals가 들어 있다
+    vi.setSystemTime(new Date('2026-04-15T09:00:00Z'))
+    mockAxiosGet.mockResolvedValueOnce({
+      data: createSchoolPayload({ faculty_meals: createFullFacultyMeals() }),
+    })
+
+    const tab = await openMealTab({ campus: 'GLOBAL' })
+    await settleSession()
+
+    // When: 학식 보기를 누른다
+    fireEvent.click(screen.getByRole('button', { name: '🍽️ 학식 보기' }))
+
+    // Then: 일반 학식만 보이고 교수회관 줄과 확장 클래스가 없다
+    const box = tab.container.querySelector('.mealtable-container')
+    expect(box).toHaveClass('appear')
+    expect(box).not.toHaveClass('has-faculty-meals')
+    expect(screen.getByText('수요일 학식 돈까스')).toBeInTheDocument()
+    expect(screen.queryByText(/교수회관/)).not.toBeInTheDocument()
+    expect(screen.queryByText('수요일 교수회관 갈비탕')).not.toBeInTheDocument()
+    tab.unmount()
+  })
+})

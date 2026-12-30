@@ -42,7 +42,9 @@ export default function MealTable({ mealOn }) {
     const mealClass = mealOn ? "appear" : ""
     const isCurrentWeek = Boolean(data) && isSameKstWeek(dataUpdatedAt);
     const hasValidMeals = isCurrentWeek && meals.length > 0;
-    const facultyMealsForToday = getTodayFacultyMeals(data?.faculty_meals, todayDay, isCurrentWeek);
+    const facultyMealsForToday = selectedCampus === "SEOUL"
+        ? getTodayFacultyMeals(data?.faculty_meals, todayDay, isCurrentWeek)
+        : [];
     const hasFacultyMeals = facultyMealsForToday.length > 0;
     const isMealEmpty = !hasValidMeals && !hasFacultyMeals;
     const isMealLoading = isLoading || isFetching;
