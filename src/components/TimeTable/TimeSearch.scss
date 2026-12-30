@@ -558,6 +558,21 @@
     // transform: translateY(-50%);
 }
 
+.course-empty {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 45%;
+    transform: translateY(-50%);
+    margin: 0;
+    display: block;
+    width: 100%;
+    text-align: center;
+    font-size: 17px;
+    color: rgba(255, 255, 255, 0.75);
+    @extend %text-shadow-basic;
+}
+
 .course-name-search {
     width: 140px;
     height: 30px;

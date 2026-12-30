@@ -89,6 +89,7 @@ TanStack React Query 5 + `PersistQueryClientProvider`로 캐시를 IndexedDB(`lo
 - `TimeSearch.jsx` — 검색 조건 입력, `deptCode.js`에서 학과코드 목록 참조
 - `TimeTable.jsx` — `inCartCourse`(Zustand)를 그리드로 렌더링
 - `src/utils/timeParser.js` — API 응답의 시간 문자열을 교시 번호로 파싱
+- `src/utils/term.js` — 현재 날짜 기준 기본 연도·학기 및 연도 목록 계산
 
 ### 종강 카운트다운 로직 — `src/components/LeftTime/LeftTime.jsx`
 API 응답 `data.schedule`의 `first_start`, `first_end`, `second_start`, `second_end`(MM.DD 형식)를 읽어 현재 구간을 판별한다:
