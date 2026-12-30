@@ -51,7 +51,7 @@
 .bookmark-count-btn {
   width: 30px;
   height: 30px;
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: tokens.$surface-control;
   color: white;
   font-family: "hufs-font-m";
   font-size: 18px;
@@ -61,7 +61,7 @@
   line-height: 1;
 
   &:hover:not(:disabled) {
-    background-color: rgba(0, 0, 0, 0.6);
+    background-color: tokens.$surface-control-hover;
   }
 
   &:disabled {
@@ -82,7 +82,7 @@
   width: 150px;
   height: 30px;
   border-radius: tokens.$radius-sm;
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: tokens.$surface-control;
   color: white;
   border: none;
   margin-right: 10px;
@@ -91,13 +91,13 @@
 }
 
 #input-name:focus {
-  background: rgba(0, 0, 0, 0.6);
+  background: tokens.$surface-control-hover;
 }
 
 #input-number {
   font-family: "hufs-font-m";
   border-radius: tokens.$radius-sm;
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: tokens.$surface-control;
   color: white;
   height: 30px;
   width: 90px;
@@ -112,7 +112,7 @@
   content: "△";
   font-size: 10px;
   width: 13px;
-  background-color: rgba(0, 0, 0, 0.4);
+  background-color: tokens.$surface-control-strong;
   display: block;
   height: 30px;
   position: absolute;
@@ -124,7 +124,7 @@
 }
 
 #input-number:hover {
-  background: rgba(0, 0, 0, 0.6);
+  background: tokens.$surface-control-hover;
 }
 
 .input-number-options {
@@ -132,7 +132,7 @@
   height: 80px;
   overflow-y: auto;
   position: absolute;
-  background-color: rgba(0, 0, 0, 0.8);
+  background-color: tokens.$surface-dropdown;
   bottom: 100%;
   left: 0;
   right: 0;
@@ -155,7 +155,7 @@
     font-family: "hufs-font-m";
   }
   li:hover {
-    background-color: rgba(255, 255, 255, 0.5);
+    background-color: tokens.$surface-option-hover;
   }
 }
 
@@ -182,13 +182,13 @@
   font-size: 16px;
   border-radius: tokens.$radius-sm;
   border: none;
-  background-color: rgba(0, 0, 0, 0.4);
+  background-color: tokens.$surface-control-strong;
   cursor: pointer;
   position: relative;
 }
 
 .setting-save-btn:hover {
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: tokens.$surface-control-hover;
 }
 
 .setting-campus {
@@ -214,12 +214,12 @@
   letter-spacing: 1.3px;
   border-radius: tokens.$radius-sm;
   border: none;
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: tokens.$surface-control;
   cursor: pointer;
 }
 
 .campus-choose-btn:hover {
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: tokens.$surface-control-hover;
 }
 
 .complete-popup {

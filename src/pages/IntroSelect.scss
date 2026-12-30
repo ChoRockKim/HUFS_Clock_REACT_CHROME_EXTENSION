@@ -9,7 +9,7 @@
     justify-content: center;
     flex-wrap: nowrap;
     height: 100vh;
-    background-color: rgba(0, 45, 86, 1);
+    background-color: tokens.$color-brand-navy;
     color : white; 
     font-family: 'hufs-font-m';
     z-index: tokens.$z-background;
@@ -37,7 +37,7 @@
     width: 180px;
     transition: all 0.25s ease;
     z-index: tokens.$z-popup;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), 
+    box-shadow: 0 2px 4px tokens.$color-shadow-base, 
             0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
@@ -48,7 +48,7 @@
 
 .campus-select-btn:hover {
     transform: translateY(-3px);
-    background-color: rgba(255,255,255,0.1);
+    background-color: tokens.$surface-hover-subtle;
 }
 
 .logo-image{

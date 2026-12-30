@@ -6,7 +6,25 @@ $glass-bg-white-05: rgba(255, 255, 255, 0.05);
 $glass-bg-black-15: rgba(0, 0, 0, 0.15);
 $glass-bg-black-20: rgba(0, 0, 0, 0.2);
 $glass-bg-black-30: rgba(0, 0, 0, 0.3);
-$glass-bg-black-35: rgba(0, 0, 0, 0.35);
+
+// 역할별 공통 색
+$color-white: white;
+$color-text-secondary: rgba(255, 255, 255, 0.85);
+$color-brand-navy: rgba(0, 45, 86, 1);
+$color-shadow-base: rgba(0, 0, 0, 0.3);
+$color-shadow-strong: rgba(0, 0, 0, 1);
+$surface-panel: $glass-bg-black-30;
+$surface-control: rgba(0, 0, 0, 0.3);
+$surface-control-strong: rgba(0, 0, 0, 0.4);
+$surface-control-hover: rgba(0, 0, 0, 0.6);
+$surface-dropdown: rgba(0, 0, 0, 0.9);
+$surface-hover-subtle: rgba(255, 255, 255, 0.1);
+$surface-hover-medium: rgba(255, 255, 255, 0.2);
+$surface-white-30: rgba(255, 255, 255, 0.3);
+$surface-progress-track: rgba(255, 255, 255, 0.4);
+$surface-option-hover: rgba(255, 255, 255, 0.5);
+$border-modal: rgba(255, 255, 255, 0.2);
+$border-divider: rgba(255, 255, 255, 0.2);
 
 // 두 번째 화면 위젯 공통 배경
 $widget-bg: $glass-bg-black-15;

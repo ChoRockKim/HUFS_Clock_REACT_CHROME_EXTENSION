@@ -126,10 +126,10 @@ body.dark-mode .skeleton::after {
 }
 
 .Notice-table-container-skeleton::-webkit-scrollbar-track:hover ~ ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.3);
+    background: tokens.$surface-white-30;
 }
 
 .Notice-table-container-skeleton::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.3);
+    background: tokens.$surface-white-30;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);  /* hover 시에는 더 빠른 반응 */
 }

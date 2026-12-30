@@ -79,9 +79,9 @@
 .winter-popup {
   backdrop-filter: blur(12px) !important; /* 유리 뒤로 배경이 비치는 효과 */
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.15) !important; /* 살얼음 같은 얇은 테두리 */
+  border: 1px solid tokens.$border-modal !important; /* 살얼음 같은 얇은 테두리 */
   border-radius: tokens.$radius-xl !important; /* 사진의 둥근 모서리 반영 */
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3) !important;
+  box-shadow: 0 8px 32px tokens.$color-shadow-base !important;
   @extend %glass-card;
   background: tokens.$glass-bg-black-20;
   width: 350px;
@@ -122,7 +122,7 @@
 }
 
 .winter-cancel-btn {
-  background-color: rgba(255, 255, 255, 0.08) !important; /* 배경에 묻어가는 투명 버튼 */
+  background-color: tokens.$surface-hover-subtle !important; /* 배경에 묻어가는 투명 버튼 */
   color: #e6edf5 !important;
   padding: 12px 24px !important;
   border-radius: tokens.$radius-md !important;
@@ -134,6 +134,6 @@
 }
 
 .winter-cancel-btn:hover {
-  background-color: rgba(255, 255, 255, 0.2) !important; /* 배경에 묻어가는 투명 버튼 */
+  background-color: tokens.$surface-hover-medium !important; /* 배경에 묻어가는 투명 버튼 */
 
 }

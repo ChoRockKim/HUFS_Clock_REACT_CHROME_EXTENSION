@@ -15,8 +15,8 @@
   margin-left: auto;
   margin-right: auto;
   text-shadow:
-    0 0 4px rgba(0, 0, 0, 1),
-    0 0 8px rgba(0, 0, 0, 1);
+    0 0 4px tokens.$color-shadow-strong,
+    0 0 8px tokens.$color-shadow-strong;
 }
 
 .show-meal-btn {
@@ -37,7 +37,7 @@
 }
 
 .show-meal-btn:hover {
-  background-color: rgba(255, 255, 255, 0.2);
+  background-color: tokens.$surface-hover-medium;
   transform: translateY(-2px);
 }
 
@@ -64,7 +64,7 @@
 }
 
 .show-notice-btn:hover {
-  background-color: rgba(255, 255, 255, 0.2);
+  background-color: tokens.$surface-hover-medium;
   transform: translateY(-2px);
 }
 
@@ -76,8 +76,8 @@
   height: 10px;
   border-radius: tokens.$radius-full;
   background-color: #ff4d4f;
-  border: 1.5px solid rgba(255, 255, 255, 0.95);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  border: 1.5px solid tokens.$color-white;
+  box-shadow: 0 1px 3px tokens.$color-shadow-base;
   pointer-events: none;
   transition: transform 0.25s ease;
 }
@@ -97,6 +97,6 @@
   cursor: pointer;
   color: white;
   text-shadow:
-    5px 5px 10px rgba(0, 0, 0, 0.8),
-    5px 4px 8px rgba(0, 0, 0, 0.8);
+    5px 5px 10px tokens.$color-shadow-strong,
+    5px 4px 8px tokens.$color-shadow-strong;
 }
