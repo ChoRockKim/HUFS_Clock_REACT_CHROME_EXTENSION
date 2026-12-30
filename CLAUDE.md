@@ -58,6 +58,7 @@ TanStack React Query 5 + `PersistQueryClientProvider`로 캐시를 IndexedDB(`lo
 | `useLibraryData()` | `api/library.js` / `hooks/useSchoolData.jsx` | 1분 | 도서관 열람실 여석 |
 | `useWeatherData()` | `api/weather.js` | 10분 | 날씨 (캠퍼스별) |
 | `useAppNotices()` | `api/appNotices.js` | 0 (항상 최신) | 운영자 공지 |
+| `useTimeTableDepts()` | `api/timeTableDepts.js` | 1시간 | 학기·캠퍼스별 학과·영역 목록 (실패·미공개 시 내장 목록 폴백) |
 | `fetchTimeTable()` | `api/timeTable.js` | — | 시간표 검색 (POST, React Query 미사용) |
 
 외부 API 서버는 `https://hufs-clock-api.vercel.app` 단일 오리진.
@@ -86,9 +87,12 @@ TanStack React Query 5 + `PersistQueryClientProvider`로 캐시를 IndexedDB(`lo
 `src/App.scss`에 `.glass-toast`, `.glass-toast-title`, `.glass-toast-show`, `.glass-toast-hide` 클래스 정의. 모든 toast는 이 클래스를 공통으로 사용한다.
 
 ### 시간표 기능
-- `TimeSearch.jsx` — 검색 조건 입력, `deptCode.js`에서 학과코드 목록 참조
+- `TimeSearch.jsx` — 검색 조건 입력, `useTimeTableDepts()`로 서버 학과·영역 목록을 받아오고 불가 시 `deptCode.js` 비상용 내장 목록으로 폴백
+- `src/api/timeTableDepts.js` — 학기·캠퍼스별 학과·영역 목록 React Query 훅 및 영역별 폴백 판정 함수
+- `deptCode.js` — 서버 장애·오프라인·미공개 학기 대비 비상용 내장 학과·영역 목록
 - `TimeTable.jsx` — `inCartCourse`(Zustand)를 그리드로 렌더링
 - `src/utils/timeParser.js` — API 응답의 시간 문자열을 교시 번호로 파싱
+- `src/utils/term.js` — 현재 날짜 기준 기본 연도·학기 및 3개 연도 목록(내년·올해·작년) 계산
 
 ### 종강 카운트다운 로직 — `src/components/LeftTime/LeftTime.jsx`
 API 응답 `data.schedule`의 `first_start`, `first_end`, `second_start`, `second_end`(MM.DD 형식)를 읽어 현재 구간을 판별한다:

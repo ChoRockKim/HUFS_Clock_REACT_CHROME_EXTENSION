@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import './TimeSearch.scss';
 import useStopSwiper from '../../hooks/useStopSwiper';
 import { deptSeoul, deptGlobal, liberalSeoul, liberalGlobal
@@ -7,15 +7,49 @@ import { deptSeoul, deptGlobal, liberalSeoul, liberalGlobal
 import axios from 'axios';
 import useSettingStore from '../../store/useSettingStore';
 import { parseTimeData } from '../../utils/timeParser';
+import { getDefaultTerm, getYearList } from '../../utils/term';
+import { useTimeTableDepts, resolveAreaDeptList } from '../../api/timeTableDepts';
 import track from '../../api/track';
+
+const CAMPUS_LIST = ['서울', '글로벌'];
+const SEMESTER_LIST = ['1학기', '여름학기', '2학기', '겨울학기'];
+const AREA_LIST = ['전공', '교양', '기초'];
+
+const DEPT_LIST_MAP = {
+    '전공': { '서울': deptSeoul, '글로벌': deptGlobal },
+    '교양': { '서울': liberalSeoul, '글로벌': liberalGlobal },
+    '기초': { '서울': basicSeoul, '글로벌': basicGlobal },
+};
+
+const SEMESTER_CODE_MAP = {
+    '1학기': '1',
+    '여름학기': '2',
+    '2학기': '3',
+    '겨울학기': '4',
+};
+
+const CAMPUS_CODE_MAP = {
+    '서울': 'H1',
+    '글로벌': 'H2',
+};
+
+const AREA_CODE_MAP = {
+    '전공': '1',
+    '교양': '2',
+    '기초': '3',
+};
+
+function getDeptList(area, campus) {
+    return DEPT_LIST_MAP[area]?.[campus] ?? deptSeoul;
+}
 
 export default function TimeSearch() {
     const stopSwiperHandlers = useStopSwiper();
-    const yearList = [2026, 2025, 2024, 2023, 2022, 2021];
-    const campusList = ['서울', '글로벌'];
-    const semesterList = ['1학기', '여름학기', '2학기', '겨울학기']
-    const areaList = ['전공', '교양', '기초']    
-    const [deptList, setDeptList] = useState(deptSeoul);
+    const { inCartCourse, selectedCampus } = useSettingStore();
+    const initialCampus = selectedCampus === 'GLOBAL' ? '글로벌' : '서울';
+
+    const [yearList] = useState(() => getYearList());
+    const [defaultTerm] = useState(() => getDefaultTerm());
 
     const [isYearOpen, setIsYearOpen] = useState(false);
     const [isCampusOpen, setIsCampusOpen] = useState(false); 
@@ -24,107 +58,75 @@ export default function TimeSearch() {
     const [isDeptOpen, setIsDeptOpen] = useState(false);
     const [isDetailOpen, setIsDetailOpen] = useState(false)
 
-    const [year, setYear] = useState(2026);
-    const [campus, setCampus] = useState('서울');
-    const [semester, setSemester] = useState('1학기')
+    const [year, setYear] = useState(defaultTerm.year);
+    const [campus, setCampus] = useState(initialCampus);
+    const [semester, setSemester] = useState(defaultTerm.semester)
     const [area, setArea] = useState('전공')
-    const [dept, setDept] = useState(deptList[0].name)
+    const [selectedDeptCode, setSelectedDeptCode] = useState(null)
     const [course, setCourse] = useState('')
     const [professor, setProfessor] = useState('')
-    const [params, setParams] = useState({
-        year : '', semester : '', campus : '', dept_code : '',
-        keyword : '', gubun : '', professor : '', days : {}, times : {}
-    })
+
     const [loadedLssn, setLoadedLssn] = useState([])
     const [loading, setLoading] = useState(false);
     const [loadFail, setLoadFail] = useState(false);
+    const [hasSearched, setHasSearched] = useState(false);
+    const [searchedTerm, setSearchedTerm] = useState({ year: '', semester: '' });
 
     const [chosenCourse, setChosenCourse] = useState({})
-    const { inCartCourse } = useSettingStore();
+    const latestRequestIdRef = useRef(0);
 
-    useEffect(()=>{
+    const semesterCode = SEMESTER_CODE_MAP[semester] ?? '';
+    const campusCode = CAMPUS_CODE_MAP[campus] ?? '';
+    const areaCode = AREA_CODE_MAP[area] ?? '';
 
-        if (area == '전공') {
-            if (campus == '서울') {
-                setDeptList(deptSeoul)
-            } else if (campus == '글로벌') {
-                setDeptList(deptGlobal)
-            }
-        }
-        else if (area == '교양') {
-            if (campus == '서울') {
-                setDeptList(liberalSeoul)
-            } else if (campus == '글로벌') {
-                setDeptList(liberalGlobal)
-            }
-        } else if (area == '기초') {
-            if (campus == '서울') {
-                setDeptList(basicSeoul)
-            } else if (campus == '글로벌') {
-                setDeptList(basicGlobal)
-            }
-        }
+    const { data: serverDeptsData } = useTimeTableDepts({
+        year,
+        semester: semesterCode,
+        campus: campusCode,
+    });
 
+    const fallbackDeptList = getDeptList(area, campus);
+    const deptList = resolveAreaDeptList(serverDeptsData, area, fallbackDeptList);
+    const matchedDept =
+        (selectedDeptCode !== null
+            ? deptList.find(deptObj => deptObj.code === selectedDeptCode)
+            : null) ?? deptList[0];
+    const selectedDeptName = matchedDept.name;
 
-    }, [campus, area])
+    const params = {
+        year: String(year),
+        semester: semesterCode,
+        campus: campusCode,
+        dept_code: String(matchedDept.code),
+        keyword: course,
+        gubun: areaCode,
+        professor: professor,
+        days: {},
+        times: {},
+    };
 
-    useEffect(()=>{
-        setDept(deptList[0].name)
-    }, [deptList])
-
-
-    useEffect(()=>{
-        var copied_params = {...params}
-        copied_params.year = String(year);
-
-        if (semester == '1학기') {
-            copied_params.semester = '1';
-        } else if (semester == '여름학기') {
-            copied_params.semester = '2';
-        } else if (semester == '2학기') {
-            copied_params.semester = '3';
-        } else if (semester == '겨울학기') {
-            copied_params.semester = '4';
-        }
-
-        if (campus == '서울') {
-            copied_params.campus = 'H1';
-        } else if (campus == '글로벌') {
-            copied_params.campus = 'H2'
-        }
-
-        if (area == '전공') {
-            copied_params.gubun = '1'
-        } else if (area == '교양') {
-            copied_params.gubun = '2'
-        } else if (area == '기초') {
-            copied_params.gubun = '3'
-        }
-        
-        const nameToCode = deptList.find(deptObj => deptObj.name == dept)
-        copied_params.dept_code = String(nameToCode.code);
-        copied_params.keyword = course;
-        copied_params.professor = professor;
-
-        setParams(copied_params)
-
-    }, [year, campus, semester, area, dept, course, professor])
-
-    async function getLssnList(params) {
+    async function getLssnList(searchParams) {
+        const requestId = ++latestRequestIdRef.current;
         setLoading(true);
+        setLoadFail(false);
         try {
-            const response = await axios.post('https://hufs-clock-api.vercel.app/api/timetable', params);
-            // console.log(response.data)
-            setLoading(false);
-            setLoadedLssn(response.data)
+            const response = await axios.post('https://hufs-clock-api.vercel.app/api/timetable', searchParams);
+            if (requestId !== latestRequestIdRef.current) return;
+            const courses = Array.isArray(response.data) ? response.data : [];
+            setLoadedLssn(courses);
+            setSearchedTerm({ year: searchParams.year, semester: searchParams.semester });
+            setHasSearched(true);
             setLoadFail(false);
-
-        } catch(error) {
-            // console.error('검색 실패 ㅜㅜ', error)
+        } catch {
+            if (requestId !== latestRequestIdRef.current) return;
             alert('데이터 불러오기 실패ㅜㅜ')
             setLoadFail(true);
+        } finally {
+            if (requestId === latestRequestIdRef.current) {
+                setLoading(false);
+            }
+        }
     }
-}
 
     return (
         <>
@@ -152,11 +154,15 @@ export default function TimeSearch() {
                 className='input-campus'>
                     <span>{campus}</span>
                 {isCampusOpen && <ul className='input-campus-options'>
-                {campusList.map((campus, idx)=>{
+                {CAMPUS_LIST.map((campusOption, idx)=>{
                     return (
-                        <li value={campus} key={idx}
-                        onClick={()=>{setCampus(campus)
-                        }}>{campus}<div></div></li>
+                        <li value={campusOption} key={idx}
+                        onClick={()=>{
+                            if (campusOption !== campus) {
+                                setCampus(campusOption);
+                                setSelectedDeptCode(null);
+                            }
+                        }}>{campusOption}<div></div></li>
                     )
                 })}
                 </ul>}
@@ -166,12 +172,12 @@ export default function TimeSearch() {
                 className='input-semester'>
                     <span>{semester}</span>
                 {isSemesterOpen && <ul className='input-semester-options'>
-                {semesterList.map((semester, idx)=>{
+                {SEMESTER_LIST.map((semesterOption, idx)=>{
                     return (
-                        <li value={semester} key={idx}
-                        onClick={()=>{setSemester(semester)
+                        <li value={semesterOption} key={idx}
+                        onClick={()=>{setSemester(semesterOption)
                         }}>
-                            {semester}
+                            {semesterOption}
                         </li>
                     )
                 })}
@@ -183,12 +189,16 @@ export default function TimeSearch() {
                 className='input-area'>
                     <span>{area}</span>
                 {isAreaOpen && <ul className='input-area-options'>
-                {areaList.map((area, idx)=>{
+                {AREA_LIST.map((areaOption, idx)=>{
                     return (
-                        <li value={area} key={idx}
-                        onClick={()=>{setArea(area)
+                        <li value={areaOption} key={idx}
+                        onClick={()=>{
+                            if (areaOption !== area) {
+                                setArea(areaOption);
+                                setSelectedDeptCode(null);
+                            }
                         }}>
-                            {area}
+                            {areaOption}
                         </li>
                     )
                 })}
@@ -197,14 +207,15 @@ export default function TimeSearch() {
 
                 <div onClick={()=>{setIsDeptOpen(!isDeptOpen)}}
                 className='input-dept'>
-                    <span>{dept}</span>
+                    <span title={selectedDeptName}>{selectedDeptName}</span>
                 {isDeptOpen && <ul className='input-dept-options' {...stopSwiperHandlers}>
-                {deptList.map((dept, idx)=>{
+                {deptList.map((deptOption, idx)=>{
                     return (
-                        <li value={dept.name} key={idx}
-                        onClick={()=>{setDept(dept.name)
+                        <li value={deptOption.name} key={`${deptOption.code}-${idx}`}
+                        title={deptOption.name}
+                        onClick={()=>{setSelectedDeptCode(deptOption.code)
                         }}>
-                            {dept.name}
+                            {deptOption.name}
                         </li>
                     )
                 })}
@@ -232,11 +243,12 @@ export default function TimeSearch() {
             </div>
             <div className='course-list-container'>
                 <ul {...stopSwiperHandlers}>
-                {loading ? <span className='course-loading'>로딩 중...</span> : 
-                loadedLssn.map((data)=>{
+                {loading ? <span className='course-loading'>로딩 중...</span> :
+                hasSearched && !loadFail && loadedLssn.length === 0 ? <span className='course-empty'>검색 결과가 없어요</span> :
+                loadedLssn.map((data, idx)=>{
                     const isInCart = inCartCourse.some(c=>c.c_id == data.c_id);
 
-                    return <li onClick={()=>{setChosenCourse(data)
+                    return <li key={data.c_id ?? idx} onClick={()=>{setChosenCourse(data)
                         setIsDetailOpen(true);
                     }}
                     className='course-list'>
@@ -258,13 +270,13 @@ export default function TimeSearch() {
                 })}
                 </ul>
             </div>
-            <DetailCourse chosenCourse ={chosenCourse} year={year} params={params} isDetailOpen={isDetailOpen} setIsDetailOpen={setIsDetailOpen}/>
+            <DetailCourse chosenCourse ={chosenCourse} searchedTerm={searchedTerm} isDetailOpen={isDetailOpen} setIsDetailOpen={setIsDetailOpen}/>
         </div>
         </>
     )
 }
 
-function DetailCourse({ chosenCourse, year, params, isDetailOpen, setIsDetailOpen }) {
+function DetailCourse({ chosenCourse, searchedTerm, isDetailOpen, setIsDetailOpen }) {
     const { inCartCourse, setInCartCourse, removeInCartCourse } = useSettingStore()
 
     // 시간 충돌 확인 함수
@@ -320,7 +332,7 @@ function DetailCourse({ chosenCourse, year, params, isDetailOpen, setIsDetailOpe
 
             <div className='detail-course-btn-container'>
                 <button onClick={()=>{
-                    window.open(`https://wis.hufs.ac.kr/src08/jsp/lecture/syllabus.jsp?mode=print&ledg_year=${year}&ledg_sessn=${params.semester}&org_sect=A&lssn_cd=${chosenCourse.c_id}`); track('syllabus_open')}}
+                    window.open(`https://wis.hufs.ac.kr/src08/jsp/lecture/syllabus.jsp?mode=print&ledg_year=${searchedTerm.year}&ledg_sessn=${searchedTerm.semester}&org_sect=A&lssn_cd=${chosenCourse.c_id}`); track('syllabus_open')}}
                     id='detail-course-btn-plan'>강의계획서</button>
                 <button className='detail-course-btn-submit'
                 onClick={()=>{

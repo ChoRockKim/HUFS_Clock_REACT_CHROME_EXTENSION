@@ -1,3 +1,5 @@
+// 비상용 내장 학과·영역 목록.
+// 서버(/api/timetable/depts) 응답이 로딩 중이거나 실패·미공개·형식 오류일 때 영역별 폴백으로 사용한다.
 export const deptSeoul = [
   { name: "Business & AI 전공", code: "A4AB2" },
   { name: "ELLT학과", code: "A1CG1" },
@@ -150,10 +152,18 @@ export const deptGlobal = [
   { name: "행정학과", code: "ACBB1" },
   { name: "헝가리학과", code: "APE02" },
   { name: "화학과", code: "ASJC2" },
-  { name: "환경학과", code: "ASJA2" }
+  { name: "환경학과", code: "ASJA2" },
+  { name: "EU Languages & Strategy Module", code: "A6A74" },
+  { name: "Global English Communication & Strategy Module", code: "A6A71" },
+  { name: "경영혁신&기업가정신모듈", code: "A6A55" },
+  { name: "스페인·중남미전략모듈", code: "A6A51" },
+  { name: "중국·아시아전략모듈", code: "A6A52" },
+  { name: "창의산업모듈", code: "A6A54" },
+  { name: "영미권통상통번역전공", code: "AO1B2" }
 ];
 
 export const liberalSeoul = [
+  { name: "전체", code: "3%" },
 { name: "대학외국어", code: "305" },
   { name: "미네르바인문", code: "306" },
   { name: "AI·SW·데이터", code: "30B" },
@@ -169,10 +179,13 @@ export const liberalSeoul = [
   { name: "세계시민역량", code: "35A" },
   { name: "전공탐색세미나", code: "35C" },
   { name: "외국인을위한한국학", code: "361" },
-  { name: "군사학", code: "61" }
+  { name: "군사학", code: "61" },
+  { name: "융합전공설계세미나", code: "35D" },
+  { name: "주제탐구세미나", code: "35E" }
 ];
 
 export const liberalGlobal = [
+  { name: "전체", code: "3%" },
 { name: "대학외국어", code: "305" },
   { name: "미네르바인문", code: "306" },
   { name: "AI·SW·데이터", code: "30B" },
@@ -188,10 +201,13 @@ export const liberalGlobal = [
   { name: "전공탐색세미나", code: "35C" },
   { name: "외국인을위한한국학", code: "361" },
   { name: "마이크로디그리(영어)", code: "362" },
-  { name: "군사학", code: "61" }
+  { name: "군사학", code: "61" },
+  { name: "융합전공설계세미나", code: "35D" },
+  { name: "주제탐구세미나", code: "35E" }
 ];
 
 export const basicSeoul = [
+  { name: "전체", code: "7%" },
  { name: "영어대학", code: "710" },
   { name: "아시아언어문화대학(특수외국어(인도.아세안지역)계열)", code: "713" },
   { name: "아시아언어문화대학(특수외국어(중동지역)계열)", code: "714" },
@@ -220,10 +236,13 @@ export const basicSeoul = [
   { name: "중국외교통상학부", code: "72L" },
   { name: "일본언어문화학부", code: "72M" },
   { name: "융합일본지역학부", code: "72N" },
-  { name: "대학기초", code: "74" }
+  { name: "대학기초", code: "74" },
+  { name: "태국학과", code: "72D" },
+  { name: "이공영역", code: "734" }
 ];
 
 export const basicGlobal = [
+  { name: "전체", code: "7%" },
 { name: "인문대학", code: "71A" },
   { name: "국가전략언어대학", code: "71B" },
   { name: "경상대학", code: "71C" },
@@ -241,5 +260,6 @@ export const basicGlobal = [
   { name: "아프리카학부", code: "72V" },
   { name: "우크라이나학과", code: "72W" },
   { name: "한국학과", code: "72X" },
-  { name: "이공영역", code: "734" }
+  { name: "이공영역", code: "734" },
+  { name: "대학기초", code: "74" }
 ];
