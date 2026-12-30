@@ -63,7 +63,7 @@ TanStack React Query 5 + `PersistQueryClientProvider`로 캐시를 IndexedDB(`lo
 
 외부 API 서버는 `https://hufs-clock-api.vercel.app` 단일 오리진.
 
-오프라인/에러 처리 패턴: `isLoading && !data` / `isError && !data`로 캐시가 있으면 캐시를 그대로 표시하고, 캐시가 없을 때만 로딩·에러 UI를 노출한다.
+오프라인/에러 처리 패턴: `isLoading && !data` / `isError && !data`로 캐시가 있으면 캐시를 그대로 표시하고, 캐시가 없을 때만 로딩·에러 UI를 노출한다. `src/queryClient.js`의 `shouldDehydrateQuery`는 기본 규칙(`success`만 저장)을 유지하되, `schoolData` 쿼리는 `error` 상태여도 데이터가 있고 `dataUpdatedAt`이 `maxAge`(3일) 이내면 영속 캐시에 보존한다(복원 시에도 3일 초과 `schoolData`는 제외). `MealTable.jsx`는 `src/utils/mealWeek.js`로 `dataUpdatedAt`이 한국 시간 일요일 0시 기준 이번 주인지 검사해 지난주 학식을 숨기고 안내 문구를 표시한다.
 
 ### 앱 공지 시스템
 - 백엔드: `Hufs_Clock_API/app_notices.json`에 공지 배열 직접 편집 → `GET /api/app-notices`로 제공
@@ -98,6 +98,8 @@ TanStack React Query 5 + `PersistQueryClientProvider`로 캐시를 IndexedDB(`lo
 API 응답 `data.schedule`의 `first_start`, `first_end`, `second_start`, `second_end`(MM.DD 형식)를 읽어 현재 구간을 판별한다:
 1학기 중 → 1학기 종강, 여름방학 → 2학기 개강, 2학기 중 → 2학기 종강, 방학 종료 → 새 학기 개강 (연도 자동 +1).
 종강 당일은 축하 메시지로 early return.
+
+`src/utils/scheduleCache.js`가 유효한 `first_start`·`first_end`(`MM.DD`)가 포함된 서버 응답을 받을 때마다 학사일정만 별도로 `localStorage`(`hufs-clock-schedule-cache`, 두 캠퍼스 공용)에 저장한다. `LeftTime.jsx`는 서버 일정이 유효하면 이를 쓰고, 로딩 중·오프라인·빈 `schedule: {}` 응답일 때는 한국 시간 기준 같은 학년도(3월 1일 ~ 다음 해 2월 말일)에 저장된 저장본으로 폴백한다.
 
 ### 스타일
 컴포넌트마다 동명의 `.scss` 파일이 쌍으로 존재. 전역 스타일은 `src/index.scss`, App 레벨 배경·레이아웃은 `src/App.scss`.

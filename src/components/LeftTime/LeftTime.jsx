@@ -1,20 +1,26 @@
 import useData from "../../api/request"; 
 import CountDown from "./Countdown"; 
+import { isValidMonthDay, isValidSchedule, loadScheduleCache } from "../../utils/scheduleCache";
 import './LeftTime.scss'
 
 export default function LeftTime() {
     const { data, isError, isLoading } = useData();
 
-    if (isLoading && !data) return <div className="loading-text">불러오는 중....</div>;
-    if (isError && !data) return <div className="error-text">네트워크 연결을 확인해주세요.</div>;
-    if (!data) return null;
+    const serverSchedule = isValidSchedule(data?.schedule) ? data.schedule : null;
+    const schedule = serverSchedule ?? loadScheduleCache();
 
-    const schedule = data.schedule;
+    if (!schedule) {
+        if (isLoading && !data) return <div className="loading-text">불러오는 중....</div>;
+        if (isError && !data) return <div className="error-text">네트워크 연결을 확인해주세요.</div>;
+        if (!data) return null;
+        return <div className="error-text">오류가 발했습니다. <br/>관리자에게 문의해주세요.</div>;
+    }
+
     const today = new Date();
 
     // 3. 날짜 파싱 함수
     const getScheduleDate = (dateStr) => {
-        if (!dateStr) return null;
+        if (!isValidMonthDay(dateStr)) return null;
         const [month, day] = dateStr.split('.').map(Number);
         return new Date(today.getFullYear(), month - 1, day, 0, 0, 0, 0);
     };
@@ -88,7 +94,7 @@ export default function LeftTime() {
     // 평소에는 카운트다운 보여줌
     return (
         <div className="timer-wrapper">
-            {targetDate && <CountDown targetDate={targetDate} curSemester={curSemester} />}
+            {targetDate && <CountDown key={targetDate.getTime()} targetDate={targetDate} curSemester={curSemester} />}
         </div>
     );
 }
