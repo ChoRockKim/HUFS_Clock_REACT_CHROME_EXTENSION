@@ -12,7 +12,7 @@
     background-color: rgba(0, 45, 86, 1);
     color : white; 
     font-family: 'hufs-font-m';
-    z-index: -5;
+    z-index: tokens.$z-background;
     text-shadow: tokens.$text-shadow-basic;
 }
 
@@ -22,7 +22,7 @@
     width: 100%;
     justify-content: space-evenly;
     font-family: 'hufs-font-m';
-    z-index: 5;
+    z-index: tokens.$z-popup;
 }
 
 .campus-select-btn {
@@ -36,14 +36,14 @@
     margin: 10px;
     width: 180px;
     transition: all 0.25s ease;
-    z-index: 5;
+    z-index: tokens.$z-popup;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), 
             0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
 .main-title {
     font-size: 60px;
-    z-index: 5;
+    z-index: tokens.$z-popup;
 }
 
 .campus-select-btn:hover {
@@ -60,5 +60,5 @@
     background-repeat: no-repeat;
     background-size: contain;
     filter:contrast(0.5);
-    z-index: 0;
+    z-index: tokens.$z-base;
 }

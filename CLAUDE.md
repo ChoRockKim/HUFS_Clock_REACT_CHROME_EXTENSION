@@ -112,3 +112,4 @@ API 응답 `data.schedule`의 `first_start`, `first_end`, `second_start`, `secon
 
 공지사항 카드와 로딩 스켈레톤은 `$notice-card-top`(`max(110px, min(calc(100vh - 580px), 40vh))`)과 `$notice-card-bottom`(`180px`)을 공유해, 화면 높이 약 967px 이하에서는 기존 높이(400px, 작은 화면은 `top: 110px`)를 유지하고 그보다 크면 화면 비율에 맞춰 높이가 늘어난다.
 두 번째 화면 위젯 5개(`LibrarySeats`, `Weather`, `RandomMenu`, `TimeTable`, `TimeSearch`)의 배경은 `$widget-bg`(`$glass-bg-black-15`)로 통일해 한 곳에서 일괄 변경한다.
+겹침 순서는 `_tokens.scss`의 9층 z-index 토큰(`$z-background` -1 ~ `$z-overlay` 20)으로 관리해 기존 상하 관계를 유지한다.
