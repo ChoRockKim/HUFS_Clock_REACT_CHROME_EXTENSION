@@ -106,6 +106,8 @@ API 응답 `data.schedule`의 `first_start`, `first_end`, `second_start`, `secon
 ### 스타일
 컴포넌트마다 동명의 `.scss` 파일이 쌍으로 존재. 전역 스타일과 `hufs-font-m` `@font-face` 선언은 `src/index.scss`에 한 번만 두고, App 레벨 배경·레이아웃은 `src/App.scss`에 둔다.
 공통 스타일은 `src/styles/` 아래 Sass partial로 분리해 각 `.scss` 파일에서 `@use`로 가져다 쓴다:
-- `src/styles/_tokens.scss` — 폰트명, 글래스 카드 배경색·표면 값, 기본 글자 그림자(`$text-shadow-basic`) Sass 변수
+- `src/styles/_tokens.scss` — 폰트명, 글래스 카드 배경색·표면 값, 기본 글자 그림자(`$text-shadow-basic`), 공지사항 카드 세로 위치(`$notice-card-top`, `$notice-card-bottom`) Sass 변수
 - `src/styles/_glass.scss` — `%glass-card`(및 `::before`, `::after`) placeholder. 배경색은 `@use '.../styles/glass' with ($bg: ...)`로 지정하고(기본값 `tokens.$glass-bg-white-05`), `::after` 그라데이션 제외가 필요하면 `$show-after-background: false`를 전달한다. 기존 선언 순서를 유지하기 위해 `@extend %glass-card`로 사용.
 - `src/styles/_text-shadow.scss` — `%text-shadow-basic` placeholder (`@extend %text-shadow-basic` 또는 `tokens.$text-shadow-basic` 직접 참조).
+
+공지사항 카드와 로딩 스켈레톤은 `$notice-card-top`(`max(110px, min(calc(100vh - 580px), 40vh))`)과 `$notice-card-bottom`(`180px`)을 공유해, 화면 높이 약 967px 이하에서는 기존 높이(400px, 작은 화면은 `top: 110px`)를 유지하고 그보다 크면 화면 비율에 맞춰 높이가 늘어난다.
