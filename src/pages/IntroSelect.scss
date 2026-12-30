@@ -27,7 +27,7 @@
 
 .campus-select-btn {
     padding: 15px 30px;
-    font-size: 18px;
+    font-size: tokens.$font-size-18;
     cursor: pointer;
     font-family: 'hufs-font-m';
     @extend %glass-card;

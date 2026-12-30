@@ -13,18 +13,18 @@
     font-family: 'hufs-font-m';
 
     p {
-        font-size: 15px;
+        font-size: tokens.$font-size-14;
         margin-bottom: 15px;
         line-height: 1.1;
     }
 }
 
 .dev-header{
-    font-size: 21px;
+    font-size: tokens.$font-size-20;
 }
 
 .feedback-label {
-    font-size: 21px;
+    font-size: tokens.$font-size-20;
 }
 
 #user-message {
@@ -37,7 +37,7 @@
     width: 100%;
     height: 100px;
     padding: 5px;
-    font-size: 15px;
+    font-size: tokens.$font-size-14;
 }
 
 #submit-btn {
@@ -54,7 +54,7 @@
     border: none;
     background-color: tokens.$surface-control;
     cursor: pointer;
-    font-size: 15px;
+    font-size: tokens.$font-size-14;
 }
 
 #submit-btn:hover {
@@ -80,5 +80,5 @@
 }
 
 .feedback-thanks {
-    font-size: 21px;
+    font-size: tokens.$font-size-20;
 }

@@ -21,7 +21,7 @@
     transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
 
     .mealtable-header {
-        font-size: 18px;
+        font-size: tokens.$font-size-18;
         padding: 5px;
         margin-bottom: 5px;
         flex-shrink: 0;
@@ -64,15 +64,15 @@
     }
     
     .meal-time {
-        font-size: 15px;
+        font-size: tokens.$font-size-14;
         margin-bottom: 5px;
         padding-left: 3px;
     }
     .meal-menu {
-        font-size: 17px;
+        font-size: tokens.$font-size-17;
 
         span {
-            font-size: 15px;
+            font-size: tokens.$font-size-14;
         }
     }
 }

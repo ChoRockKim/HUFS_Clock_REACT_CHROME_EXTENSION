@@ -2,7 +2,7 @@
 
 .current-time-container{
     position: fixed;
-    font-size: 25px;
+    font-size: tokens.$font-size-24;
     font-family: 'hufs-font-m';
     top: 25px;
     left: 25px;
@@ -18,7 +18,7 @@
 
 @media screen and (max-height: 670px) {
     .current-time-container {
-      font-size: 20px;
+      font-size: tokens.$font-size-20;
     }
     .current-time-header {
       margin-bottom : 3px;
@@ -27,7 +27,7 @@
 
 @media screen and (max-height: 655px) {
   .current-time-container {
-    font-size: 15px;
+    font-size: tokens.$font-size-14;
   }
 
   .current-time-header {

@@ -105,6 +105,7 @@ API 응답 `data.schedule`의 `first_start`, `first_end`, `second_start`, `secon
 
 ### 스타일
 컴포넌트마다 동명의 `.scss` 파일이 쌍으로 존재. 전역 스타일과 `hufs-font-m` `@font-face` 선언은 `src/index.scss`에 한 번만 두고, App 레벨 배경·레이아웃은 `src/App.scss`에 둔다.
+글자 크기는 `_tokens.scss`의 8단계(`$font-size-10`~`$font-size-24`, 본문 `17px` 유지)를 사용하며, 대형 카운트다운·타이틀·기온 숫자·아이콘 7종(`30/35/40/50/55/60/70px`)은 예외로 유지한다.
 공통 스타일은 `src/styles/` 아래 Sass partial로 분리해 각 `.scss` 파일에서 `@use`로 가져다 쓴다:
 - `src/styles/_tokens.scss` — 폰트명, 글래스 카드 배경색·표면 값, 기본 글자 그림자(`$text-shadow-basic`), 공지사항 카드 세로 위치(`$notice-card-top`, `$notice-card-bottom`) Sass 변수
   - 역할별 공통 색 토큰(`$surface-panel`, `$surface-control`, `$surface-control-strong`, `$surface-control-hover`, `$surface-dropdown`, `$surface-hover-subtle`, `$surface-hover-medium`, `$color-text-secondary`, `$color-brand-navy` 등)으로 비슷한 반투명 색을 통일한다(`$widget-bg`·공지 카드 0.15·시간표 강의 10색은 유지).
