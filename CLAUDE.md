@@ -40,10 +40,10 @@ Zustand + persist 미들웨어. 크롬 환경에서는 `chrome.storage.local`, �
 | `inCartCourse` | array | 시간표 장바구니 |
 | `userLink` | array | 북마크 링크 (고정 4개 + 커스텀 최대 8개, id 0~11) |
 | `customBookmarkCount` | number | 표시할 커스텀 북마크 수 (기본 4, 최소 4, 최대 8, 2개 단위) |
-| `lastSeenNoticeId` | number \| null | 마지막으로 본 앱 공지 id |
+| `lastSeenNoticeId` | number \| null | 마지막으로 읽은 앱 공지 id ("개발자 공지" 버튼 클릭 시 갱신, 안 읽음 배지 판단에 사용) |
 | `isBookmarkPinned` | boolean | 바로가기 패널 고정 여부 |
 
-캠퍼스 값은 반드시 문자열 `'SEOUL'` 또는 `'GLOBAL'`이어야 한다. 레거시 객체가 들어오면 `App.jsx`가 감지해 `resetCampus()`로 초기화.
+캠퍼스 값은 반드시 문자열 `'SEOUL'` 또는 `'GLOBAL'`이어야 한다. 레거시 객체가 들어오면 `App.jsx`가 감지해 `resetCampus()`로 초기화. `persist`의 `version`을 올릴 때는 기존 사용자 설정이 지워지지 않도록 `migrate`도 함께 고친다.
 
 ### 캠퍼스 설정 — `src/constants/campusConfig.js`
 `CAMPUS_DATA['SEOUL']`, `CAMPUS_DATA['GLOBAL']` 객체에 API 경로와 배경 이미지 배열(`background`)이 묶여 있다. "배경변경" 버튼이 `changeBg()`로 `bgIndex`를 `(i+1) % 사진 수`로 순환시키고, `App.jsx`가 `resolveBgIndex()`로 범위를 보정해 인라인 `backgroundImage`로 적용한다. 사진을 추가하려면 배열에 넣기만 하면 된다. 새 캠퍼스를 추가하거나 API 경로를 바꿀 때 이 파일을 수정한다.
@@ -63,12 +63,12 @@ TanStack React Query 5 + `PersistQueryClientProvider`로 캐시를 IndexedDB(`lo
 
 외부 API 서버는 `https://hufs-clock-api.vercel.app` 단일 오리진.
 
-오프라인/에러 처리 패턴: `isLoading && !data` / `isError && !data`로 캐시가 있으면 캐시를 그대로 표시하고, 캐시가 없을 때만 로딩·에러 UI를 노출한다.
+오프라인/에러 처리 패턴: `isLoading && !data` / `isError && !data`로 캐시가 있으면 캐시를 그대로 표시하고, 캐시가 없을 때만 로딩·에러 UI를 노출한다. `src/queryClient.js`의 `shouldDehydrateQuery`는 기본 규칙(`success`만 저장)을 유지하되, `schoolData` 쿼리는 `error` 상태여도 데이터가 있고 `dataUpdatedAt`이 `maxAge`(3일) 이내면 영속 캐시에 보존한다(복원 시에도 3일 초과 `schoolData`는 제외). `onlineManager`는 `navigator.onLine`을 보지 않고 `true`로 시작하므로, `queryClient.js`의 `setupOnlineRefetch`가 `window`의 `online` 이벤트마다 화면에서 쓰는 쿼리 중 낡았거나 실패한 것을 다시 요청한다(`cancelRefetch: false`). `navigator.onLine`이 잘못 `false`인 컴퓨터가 있어 `onlineManager.setOnline(navigator.onLine)`은 쓰지 않는다. `MealTable.jsx`는 `src/utils/mealWeek.js`로 `dataUpdatedAt`이 한국 시간 일요일 0시 기준 이번 주인지 검사해 지난주 학식을 숨기고 안내 문구를 표시한다. 서울 캠퍼스 응답에 `faculty_meals` 필드가 있으면 `MealTable.jsx`가 학식 목록 아래에 `교수회관` 접두사로 오늘 석식을 함께 표시하며, 필드가 없거나 배열이 아니거나 빈 배열·오늘 메뉴 비어 있음·지난주 데이터·일요일이면 줄을 그리지 않는다.
 
 ### 앱 공지 시스템
 - 백엔드: `Hufs_Clock_API/app_notices.json`에 공지 배열 직접 편집 → `GET /api/app-notices`로 제공
-- 프론트: `src/hooks/useAppNoticeAlert.jsx` — `latest.id > lastSeenNoticeId`이면 SweetAlert2 글래스모피즘 토스트 표시 후 id 저장
-- `App.jsx`에서 `useAppNoticeAlert()` 호출
+- 프론트: `src/hooks/useAppNotice.js` — `hasHydrated`가 true이고 `latest.id > (lastSeenNoticeId ?? 0)`이면 `hasUnread`가 `true`가 되어 `MainPage.jsx`의 "개발자 공지" 버튼 우상단에 빨간 배지를 표시한다. 새 탭을 열 때 자동 팝업이나 자동 읽음 처리는 하지 않는다.
+- "개발자 공지" 버튼을 누르면 SweetAlert2 글래스모피즘 토스트로 최신 공지를 표시하고, 복원 완료 상태이면서 안 읽은 공지일 때만 `lastSeenNoticeId`를 최신 id로 저장한다. 공지가 없거나 불러오지 못한 경우 안내 토스트만 띄우고 읽음 처리하지 않는다.
 
 ### 사용 통계 (GA4) — `src/api/track.js`
 - `track(name, params)` → `POST https://hufs-clock-api.vercel.app/api/track` → 서버가 GA4 Measurement Protocol로 전달. `api_secret`은 Vercel 환경변수(`GA_MEASUREMENT_ID`, `GA_API_SECRET`)에만 있다.
@@ -98,6 +98,8 @@ TanStack React Query 5 + `PersistQueryClientProvider`로 캐시를 IndexedDB(`lo
 API 응답 `data.schedule`의 `first_start`, `first_end`, `second_start`, `second_end`(MM.DD 형식)를 읽어 현재 구간을 판별한다:
 1학기 중 → 1학기 종강, 여름방학 → 2학기 개강, 2학기 중 → 2학기 종강, 방학 종료 → 새 학기 개강 (연도 자동 +1).
 종강 당일은 축하 메시지로 early return.
+
+`src/utils/scheduleCache.js`가 유효한 `first_start`·`first_end`(`MM.DD`)가 포함된 서버 응답을 받을 때마다 학사일정만 별도로 `localStorage`(`hufs-clock-schedule-cache`, 두 캠퍼스 공용)에 저장한다. `LeftTime.jsx`는 서버 일정이 유효하면 이를 쓰고, 로딩 중·오프라인·빈 `schedule: {}` 응답일 때는 한국 시간 기준 같은 학년도(3월 1일 ~ 다음 해 2월 말일)에 저장된 저장본으로 폴백한다.
 
 ### 스타일
 컴포넌트마다 동명의 `.scss` 파일이 쌍으로 존재. 전역 스타일은 `src/index.scss`, App 레벨 배경·레이아웃은 `src/App.scss`.

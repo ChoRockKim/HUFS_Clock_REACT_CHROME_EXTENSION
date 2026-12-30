@@ -175,7 +175,11 @@ const useSettingStore = create(
     {
       name: STORAGE_NAME, // 저장될 키 이름
       storage: createJSONStorage(() => smartStorageAdapter), // 어댑터 연결
-      version: 1, // 이후 저장 구조를 바꿀 때 migrate 함수를 추가하기 위한 버전 기준점
+      version: 1, // 이후 저장 구조를 바꿀 때 migrate 함수를 함께 수정한다
+      // zustand 5는 version이 다를 때 migrate가 없으면 저장본을 버리고 기본값으로 복원 성공 처리한다.
+      // 구버전(0)이나 상위 버전에서 되돌아온 저장본도 사용자 설정을 그대로 보존하고, 누락 필드는 기본 얕은 병합으로 채운다.
+      migrate: (persistedState) =>
+        persistedState && typeof persistedState === 'object' ? persistedState : {},
       // hasHydrated는 순수 메모리 플래그이므로 디스크에 저장하지 않는다
       partialize: (state) => {
         const persisted = { ...state };

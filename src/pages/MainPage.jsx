@@ -7,13 +7,13 @@ import { useState } from "react";
 import SettingPopUp from "../components/SettingPopUp/SettingPopUp";
 import TodaySentence from "../components/TodaySentence/TodaySentence";
 import LinkButtons from "../components/LinkButtons/LinkButtons";
-import { useShowLatestNotice } from "../hooks/useAppNoticeAlert";
+import useAppNotice from "../hooks/useAppNotice";
 import track from "../api/track";
 
 function MainPage() {
   let [mealOn, setMealOn] = useState(false);
   let [settingOn, setSettingOn] = useState(false);
-  const showLatestNotice = useShowLatestNotice();
+  const { hasUnread, showLatestNotice } = useAppNotice();
 
   return (
     <div id="main-page-root">
@@ -22,9 +22,19 @@ function MainPage() {
       <CurrentTime />
       <LeftTime />
       <LinkButtons />
-      <button onClick={() => { showLatestNotice(); track('dev_notice_open'); }} className="show-notice-btn">
-        개발자 공지
-      </button>
+      <div className="show-notice-wrap">
+        <button
+          onClick={() => {
+            showLatestNotice();
+            track('dev_notice_open');
+          }}
+          className="show-notice-btn"
+          aria-label={hasUnread ? "개발자 공지, 새 공지 있음" : undefined}
+        >
+          개발자 공지
+        </button>
+        {hasUnread && <span className="notice-unread-badge" aria-hidden="true" />}
+      </div>
       <button
         onClick={() => {
           if (!mealOn) track('meal_open');

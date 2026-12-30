@@ -270,3 +270,133 @@ describe('배경 순환 (bgIndex)', () => {
     expect(store.getState().bgIndex).toBeLessThan(4) // SEOUL 4장
   })
 })
+
+describe('M1. 2026년 7월 이전 버전을 쓰던 학생 (버전 0 저장본)', () => {
+  it('업데이트 뒤 새 탭을 열어도 저장된 값이 상태와 디스크에 모두 남고 없던 항목은 기본값으로 채워진다', async () => {
+    // How: customBookmarkCount, bgIndex, isBookmarkPinned, lastSeenNoticeId가 없는 버전 0 저장본을 준비한다
+    const legacyV0State = {
+      selectedCampus: 'SEOUL',
+      userName: '외대생',
+      enterYear: '22',
+      inCartCourse: [{ c_id: 'C001', c_name: '자료구조' }],
+      userLink: [
+        { id: 0, hotLinkName: '🏛️ 홈페이지', hotLink: 'https://www.hufs.ac.kr', custom: false },
+        { id: 4, hotLinkName: '내 북마크', hotLink: 'https://example.org', custom: true },
+      ],
+    }
+    const { chrome, disk } = createFakeChrome({
+      initial: {
+        [STORE_KEY]: JSON.stringify({ state: legacyV0State, version: 0 }),
+      },
+    })
+    vi.stubGlobal('chrome', chrome)
+
+    // When: 업데이트 뒤 새 탭을 열어 복원을 마친다
+    const store = await loadStore()
+    await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+    await sleep(50)
+
+    // Then: 저장된 값이 화면 상태와 디스크에 모두 남아 있고, 없던 항목은 기본값이다
+    const state = store.getState()
+    expect(state.userName).toBe('외대생')
+    expect(state.enterYear).toBe('22')
+    expect(state.selectedCampus).toBe('SEOUL')
+    expect(state.inCartCourse).toEqual(legacyV0State.inCartCourse)
+    expect(state.userLink).toEqual(legacyV0State.userLink)
+    expect(state.customBookmarkCount).toBe(4)
+    expect(state.bgIndex).toBe(0)
+    expect(state.isBookmarkPinned).toBe(false)
+    expect(state.lastSeenNoticeId).toBeNull()
+
+    const persisted = JSON.parse(disk[STORE_KEY])
+    expect(persisted.state.userName).toBe('외대생')
+    expect(persisted.state.enterYear).toBe('22')
+    expect(persisted.state.selectedCampus).toBe('SEOUL')
+    expect(persisted.state.inCartCourse).toEqual(legacyV0State.inCartCourse)
+    expect(persisted.state.userLink).toEqual(legacyV0State.userLink)
+    expect(persisted.state.customBookmarkCount).toBe(4)
+    expect(persisted.state.bgIndex).toBe(0)
+    expect(persisted.state.isBookmarkPinned).toBe(false)
+    expect(persisted.state.lastSeenNoticeId).toBeNull()
+  })
+})
+
+describe('M2. 더 높은 버전 번호의 저장본', () => {
+  it('현재 버전보다 높은 버전(2) 저장본으로 새 탭을 열어도 값이 그대로 남아 있다', async () => {
+    // How: 현재 version(1)보다 높은 version 2 저장본을 준비한다
+    const v2State = {
+      selectedCampus: 'GLOBAL',
+      userName: '상위버전유저',
+      enterYear: '24',
+      bgIndex: 2,
+      inCartCourse: [{ c_id: 'C002', c_name: '운영체제' }],
+      lastSeenNoticeId: 10,
+      customBookmarkCount: 8,
+      isBookmarkPinned: true,
+      userLink: [
+        { id: 0, hotLinkName: '🏛️ 홈페이지', hotLink: 'https://www.hufs.ac.kr', custom: false },
+        { id: 4, hotLinkName: '상위 북마크', hotLink: 'https://hufs.ac.kr', custom: true },
+      ],
+    }
+    const { chrome, disk } = createFakeChrome({
+      initial: {
+        [STORE_KEY]: JSON.stringify({ state: v2State, version: 2 }),
+      },
+    })
+    vi.stubGlobal('chrome', chrome)
+
+    // When: 새 탭을 열어 복원을 마친다
+    const store = await loadStore()
+    await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+    await sleep(50)
+
+    // Then: 저장된 값이 화면 상태와 디스크에 모두 그대로 남아 있다
+    const state = store.getState()
+    expect(state.userName).toBe('상위버전유저')
+    expect(state.enterYear).toBe('24')
+    expect(state.selectedCampus).toBe('GLOBAL')
+    expect(state.bgIndex).toBe(2)
+    expect(state.inCartCourse).toEqual(v2State.inCartCourse)
+    expect(state.lastSeenNoticeId).toBe(10)
+    expect(state.customBookmarkCount).toBe(8)
+    expect(state.isBookmarkPinned).toBe(true)
+    expect(state.userLink).toEqual(v2State.userLink)
+
+    const persisted = JSON.parse(disk[STORE_KEY])
+    expect(persisted.state.userName).toBe('상위버전유저')
+    expect(persisted.state.selectedCampus).toBe('GLOBAL')
+    expect(persisted.state.inCartCourse).toEqual(v2State.inCartCourse)
+    expect(persisted.state.userLink).toEqual(v2State.userLink)
+  })
+})
+
+describe('M3. 버전 1 저장본', () => {
+  it('버전 1 저장본으로 새 탭을 열면 기존과 동일하게 복원된다', async () => {
+    // How: 현재와 동일한 version 1 저장본을 준비한다
+    const saved = makeSavedState()
+    const { chrome, disk } = createFakeChrome({
+      initial: { [STORE_KEY]: saved },
+    })
+    vi.stubGlobal('chrome', chrome)
+
+    // When: 새 탭을 열어 복원을 마친다
+    const store = await loadStore()
+    await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+    await sleep(50)
+
+    // Then: 기존과 동일하게 모든 설정이 복원되고 디스크에도 유지된다
+    const state = store.getState()
+    expect(state.selectedCampus).toBe('GLOBAL')
+    expect(state.userName).toBe('테스트유저')
+    expect(state.enterYear).toBe('20')
+    expect(state.lastSeenNoticeId).toBe(3)
+    expect(state.customBookmarkCount).toBe(6)
+    expect(state.isBookmarkPinned).toBe(true)
+    expect(state.userLink.find((l) => l.id === 4).hotLinkName).toBe('내가 추가한 북마크')
+
+    const persisted = JSON.parse(disk[STORE_KEY])
+    expect(persisted.version).toBe(1)
+    expect(persisted.state.userName).toBe('테스트유저')
+    expect(persisted.state.selectedCampus).toBe('GLOBAL')
+  })
+})

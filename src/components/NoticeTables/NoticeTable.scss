@@ -87,6 +87,15 @@ $from-edge: 20px;
       display: flex;
       align-items: baseline;
       gap: 8px;
+      flex-shrink: 0;
+    }
+
+    &.notice-empty {
+      display: flex;
+      flex-direction: column;
+      overflow-y: hidden;
+      padding-right: 10px;
+      padding-bottom: 0;
     }
 
     .notice-updated-at {

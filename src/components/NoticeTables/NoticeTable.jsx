@@ -8,17 +8,17 @@ import track from '../../api/track';
 function NoticeTable() {
 
 
-    const { data, isError, isLoading } = useData();
+    const { data, isError, isLoading, fetchStatus } = useData();
     const notices = data?.notices || [];
     const stopSwiperHandlers = useStopSwiper();
     let [isScroll, setIsScroll] = useState(false);
 
     if (isLoading && !data) return <div><SkeletonUI/></div>;
-    if (isError && !data) {
+    if ((isError || fetchStatus === 'paused') && !data) {
         return (
-            <div className="Notice-table-container" {...stopSwiperHandlers}>
+            <div className="Notice-table-container notice-empty" {...stopSwiperHandlers}>
                 <div className='notice-header'>⦁ 공지사항</div>
-                <div>공지사항을 불러오지 못했습니다.</div>
+                <div className="card-status-message" role="status">공지사항을 불러오지 못했습니다.</div>
             </div>
         );
     }

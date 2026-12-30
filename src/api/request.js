@@ -1,26 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import useSettingStore from '../store/useSettingStore';
+import { saveScheduleCache } from '../utils/scheduleCache';
 
 // 데이터를 가져오는 함수
 export const fetchSchoolData = async (campus) => {
+    let API_ENDPOINT = 'https://hufs-clock-api.vercel.app/api/data';
     if (campus === 'SEOUL') {
         // console.log('캠퍼스 확인: 서울');
-        const API_ENDPOINT = 'https://hufs-clock-api.vercel.app/api/data';
-        const res = await axios.get(API_ENDPOINT);
-        return res.data;
-        
+        API_ENDPOINT = 'https://hufs-clock-api.vercel.app/api/data';
     } else if (campus === 'GLOBAL') {
         // console.log('캠퍼스 확인: 글로벌');
-        const API_ENDPOINT = 'https://hufs-clock-api.vercel.app/api/global/data';
-        const res = await axios.get(API_ENDPOINT);
-        return res.data;
+        API_ENDPOINT = 'https://hufs-clock-api.vercel.app/api/global/data';
     }
-    // 선택된 캠퍼스가 없을 경우 기본값 또는 에러 처리
-    // 여기서는 기본적으로 서울 캠퍼스 데이터를 요청하도록 설정합니다.
-    // console.log('캠퍼스 정보가 없어 기본값(서울)으로 요청합니다.');
-    const API_ENDPOINT = 'https://hufs-clock-api.vercel.app/api/data';
     const res = await axios.get(API_ENDPOINT);
+    saveScheduleCache(res.data?.schedule);
     return res.data;
 };
 
