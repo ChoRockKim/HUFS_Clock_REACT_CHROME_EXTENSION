@@ -28,7 +28,7 @@ describe('S1. getDefaultTerm', () => {
 })
 
 describe('S1. getYearList', () => {
-  it('내년부터 과거 5년까지 7개 연도를 내림차순으로 반환한다', () => {
-    expect(getYearList(new Date(2026, 5, 1))).toEqual([2027, 2026, 2025, 2024, 2023, 2022, 2021])
+  it('내년·올해·작년 3개 연도를 내림차순으로 반환한다', () => {
+    expect(getYearList(new Date(2026, 5, 1))).toEqual([2027, 2026, 2025])
   })
 })

@@ -7,8 +7,8 @@ export function getDefaultTerm(now = new Date()) {
   return { year, semester: '1학기' };
 }
 
-// 내년부터 과거 5년까지 7개: 2026년이면 2027, 2026, ... 2021
+// 내년·올해·작년 3개: 2026년이면 2027, 2026, 2025
 export function getYearList(now = new Date()) {
   const latest = now.getFullYear() + 1;
-  return Array.from({ length: 7 }, (_, i) => latest - i);
+  return Array.from({ length: 3 }, (_, i) => latest - i);
 }

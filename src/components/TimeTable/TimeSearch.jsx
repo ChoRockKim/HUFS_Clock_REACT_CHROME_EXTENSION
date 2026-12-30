@@ -8,6 +8,7 @@ import axios from 'axios';
 import useSettingStore from '../../store/useSettingStore';
 import { parseTimeData } from '../../utils/timeParser';
 import { getDefaultTerm, getYearList } from '../../utils/term';
+import { useTimeTableDepts, resolveAreaDeptList } from '../../api/timeTableDepts';
 import track from '../../api/track';
 
 const CAMPUS_LIST = ['서울', '글로벌'];
@@ -61,7 +62,7 @@ export default function TimeSearch() {
     const [campus, setCampus] = useState(initialCampus);
     const [semester, setSemester] = useState(defaultTerm.semester)
     const [area, setArea] = useState('전공')
-    const [dept, setDept] = useState(() => getDeptList('전공', initialCampus)[0].name)
+    const [selectedDeptCode, setSelectedDeptCode] = useState(null)
     const [course, setCourse] = useState('')
     const [professor, setProfessor] = useState('')
 
@@ -74,17 +75,31 @@ export default function TimeSearch() {
     const [chosenCourse, setChosenCourse] = useState({})
     const latestRequestIdRef = useRef(0);
 
-    const deptList = getDeptList(area, campus);
-    const matchedDept = deptList.find(deptObj => deptObj.name === dept) ?? deptList[0];
+    const semesterCode = SEMESTER_CODE_MAP[semester] ?? '';
+    const campusCode = CAMPUS_CODE_MAP[campus] ?? '';
+    const areaCode = AREA_CODE_MAP[area] ?? '';
+
+    const { data: serverDeptsData } = useTimeTableDepts({
+        year,
+        semester: semesterCode,
+        campus: campusCode,
+    });
+
+    const fallbackDeptList = getDeptList(area, campus);
+    const deptList = resolveAreaDeptList(serverDeptsData, area, fallbackDeptList);
+    const matchedDept =
+        (selectedDeptCode !== null
+            ? deptList.find(deptObj => deptObj.code === selectedDeptCode)
+            : null) ?? deptList[0];
     const selectedDeptName = matchedDept.name;
 
     const params = {
         year: String(year),
-        semester: SEMESTER_CODE_MAP[semester] ?? '',
-        campus: CAMPUS_CODE_MAP[campus] ?? '',
+        semester: semesterCode,
+        campus: campusCode,
         dept_code: String(matchedDept.code),
         keyword: course,
-        gubun: AREA_CODE_MAP[area] ?? '',
+        gubun: areaCode,
         professor: professor,
         days: {},
         times: {},
@@ -145,7 +160,7 @@ export default function TimeSearch() {
                         onClick={()=>{
                             if (campusOption !== campus) {
                                 setCampus(campusOption);
-                                setDept(getDeptList(area, campusOption)[0].name);
+                                setSelectedDeptCode(null);
                             }
                         }}>{campusOption}<div></div></li>
                     )
@@ -180,7 +195,7 @@ export default function TimeSearch() {
                         onClick={()=>{
                             if (areaOption !== area) {
                                 setArea(areaOption);
-                                setDept(getDeptList(areaOption, campus)[0].name);
+                                setSelectedDeptCode(null);
                             }
                         }}>
                             {areaOption}
@@ -196,8 +211,8 @@ export default function TimeSearch() {
                 {isDeptOpen && <ul className='input-dept-options' {...stopSwiperHandlers}>
                 {deptList.map((deptOption, idx)=>{
                     return (
-                        <li value={deptOption.name} key={idx}
-                        onClick={()=>{setDept(deptOption.name)
+                        <li value={deptOption.name} key={`${deptOption.code}-${idx}`}
+                        onClick={()=>{setSelectedDeptCode(deptOption.code)
                         }}>
                             {deptOption.name}
                         </li>
