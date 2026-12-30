@@ -20,7 +20,7 @@
 
     .cell-body-left {
         border-left: none;
-        font-size: 12px;
+        font-size: tokens.$font-size-12;
         padding-top: 3px;
     }
 
@@ -35,7 +35,7 @@
 
     .cell-head {
         border-top: none;
-        font-size: 12px;
+        font-size: tokens.$font-size-12;
         padding: 3px;
     }
 }
@@ -44,7 +44,7 @@
 .course-card {
     opacity: 0.85;
     color: white;
-    font-size: 10px;
+    font-size: tokens.$font-size-10;
     padding: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -90,13 +90,13 @@
 
 .winter-title {
   color: #e6edf5 !important; /* 눈처럼 부드러운 오프 화이트 */
-  font-size: 19px !important;
+  font-size: tokens.$font-size-18 !important;
   font-weight: 600 !important;
 }
 
 .winter-content {
   color: #aab2bd !important; /* 차분한 그레이 블루 */
-  font-size: 14px !important;
+  font-size: tokens.$font-size-14 !important;
 }
 
 /* 버튼 컨테이너 및 스타일 */
@@ -110,7 +110,7 @@
   color: white !important;
   padding: 12px 24px !important;
   border-radius: tokens.$radius-md !important;
-  font-size: 14px !important;
+  font-size: tokens.$font-size-14 !important;
   font-weight: 600 !important;
   border: none !important;
   transition: all 0.2s ease;
@@ -126,7 +126,7 @@
   color: #e6edf5 !important;
   padding: 12px 24px !important;
   border-radius: tokens.$radius-md !important;
-  font-size: 14px !important;
+  font-size: tokens.$font-size-14 !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   cursor: pointer;
   transition: all 0.2s ease;

@@ -3,7 +3,7 @@
 
 .scroll-down {
   font-family: "hufs-font-m";
-  font-size: 14px;
+  font-size: tokens.$font-size-14;
   color: white;
   display: block;
   position: fixed;
@@ -27,7 +27,7 @@
   border-radius: tokens.$radius-md;
   color: white;
   font-family: "hufs-font-m";
-  font-size: 17px;
+  font-size: tokens.$font-size-17;
   width: 120px;
   height: 40px;
   text-align: center;
@@ -54,7 +54,7 @@
   border-radius: tokens.$radius-md;
   color: white;
   font-family: "hufs-font-m";
-  font-size: 17px;
+  font-size: tokens.$font-size-17;
   width: 100%;
   height: 100%;
   text-align: center;
@@ -90,7 +90,7 @@
   position: fixed;
   bottom: 10px;
   right: 20px;
-  font-size: 18px;
+  font-size: tokens.$font-size-18;
   font-family: "hufs-font-m";
   background: none;
   border: none;

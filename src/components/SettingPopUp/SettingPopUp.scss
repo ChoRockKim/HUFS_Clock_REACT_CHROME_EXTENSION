@@ -24,7 +24,7 @@
 }
 
 .setting-header {
-  font-size: 20px;
+  font-size: tokens.$font-size-20;
   margin-bottom: 10px;
   font-family: "hufs-font-m";
 }
@@ -54,7 +54,7 @@
   background-color: tokens.$surface-control;
   color: white;
   font-family: "hufs-font-m";
-  font-size: 18px;
+  font-size: tokens.$font-size-18;
   border: none;
   border-radius: tokens.$radius-sm;
   cursor: pointer;
@@ -72,7 +72,7 @@
 
 .bookmark-count-num {
   font-family: "hufs-font-m";
-  font-size: 16px;
+  font-size: tokens.$font-size-16;
   min-width: 28px;
   text-align: center;
 }
@@ -87,7 +87,7 @@
   border: none;
   margin-right: 10px;
   padding: 5px;
-  font-size: 16px;
+  font-size: tokens.$font-size-16;
 }
 
 #input-name:focus {
@@ -110,7 +110,7 @@
 
 #input-number::after {
   content: "△";
-  font-size: 10px;
+  font-size: tokens.$font-size-10;
   width: 13px;
   background-color: tokens.$surface-control-strong;
   display: block;
@@ -179,7 +179,7 @@
   background: none;
   color: white;
   font-family: "hufs-font-m";
-  font-size: 16px;
+  font-size: tokens.$font-size-16;
   border-radius: tokens.$radius-sm;
   border: none;
   background-color: tokens.$surface-control-strong;

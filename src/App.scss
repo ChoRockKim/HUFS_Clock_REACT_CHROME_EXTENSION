@@ -7,7 +7,7 @@ html, body {
   width: 100%;
   height: 100vh;
   overflow: hidden;
-  font-size: 16px !important;
+  font-size: tokens.$font-size-16 !important;
 }
 
 * {
@@ -61,7 +61,7 @@ html, body {
     border-radius: tokens.$radius-md;
     color: white;
     font-family: 'hufs-font-m';
-    font-size: 17px;
+    font-size: tokens.$font-size-17;
     width: 100px;
     height: 40px;
     text-align: center;
@@ -128,7 +128,7 @@ html, body {
 .glass-toast-title {
   color: white !important;
   font-family: 'hufs-font-m' !important;
-  font-size: 15px !important;
+  font-size: tokens.$font-size-14 !important;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4) !important;
 }
 
@@ -150,7 +150,7 @@ html, body {
 .update-soon {
   font-family: 'hufs-font-m';
   color: white;
-  font-size: 25px;
+  font-size: tokens.$font-size-24;
   width: 400px;
   display: block;
   margin: auto;

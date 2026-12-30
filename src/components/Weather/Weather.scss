@@ -33,7 +33,7 @@
 }
 
 .cur-temp {
-    font-size: 25px;
+    font-size: tokens.$font-size-24;
 
     span {
         font-size: 30px;
@@ -41,19 +41,19 @@
 }
 
 .place-where {
-    font-size: 15px;
+    font-size: tokens.$font-size-14;
 
 }
 
 .cur-sky {
-    font-size: 15px;
+    font-size: tokens.$font-size-14;
 }
 
 .min-max-temp {
-    font-size: 14px;
+    font-size: tokens.$font-size-14;
 }
 
 .humid-info {
-    font-size: 14px;
+    font-size: tokens.$font-size-14;
     margin-top: 8px;
 }

@@ -12,13 +12,13 @@
     padding-top: 15px;
     font-family: 'hufs-font-m';
     color: white;
-    font-size: 21px;
+    font-size: tokens.$font-size-20;
     position: relative;
 }
 
 .today-menu>span {
   position: absolute;
-  font-size: 18px;
+  font-size: tokens.$font-size-18;
   bottom: 20px;
   width: auto;
   height: 25px;
@@ -28,7 +28,7 @@
 .menu-button {
   width: 120px;
   height: 35px;
-  font-size: 19px;
+  font-size: tokens.$font-size-18;
   position: absolute;
   right: 15px;
   bottom: 15px;
@@ -53,14 +53,14 @@
   width: 300px;
   bottom: 0;
   left: 70px;
-  font-size: 23px;
+  font-size: tokens.$font-size-24;
 
   span {
-    font-size: 18px;
+    font-size: tokens.$font-size-18;
   }
 }
 
 .maybe {
-  font-size: 13px;
+  font-size: tokens.$font-size-12;
   opacity: 0.5;
 }

@@ -30,7 +30,7 @@
   color: white;
   align-content: center;
   padding-left: 1.5px;
-  font-size: 20px;
+  font-size: tokens.$font-size-20;
   border-radius: tokens.$radius-md 0 0 tokens.$radius-md;
   right: 0;
   top: 50%;
@@ -69,7 +69,7 @@
 }
 
 .link-btn-header {
-  font-size: 18px;
+  font-size: tokens.$font-size-18;
   margin-top: 0;
 }
 
@@ -80,7 +80,7 @@
   background: none;
   border: none;
   color: rgba(255, 255, 255, 0.4);
-  font-size: 16px;
+  font-size: tokens.$font-size-16;
   cursor: pointer;
   padding: 2px 4px;
   border-radius: tokens.$radius-sm;
@@ -120,7 +120,7 @@
   box-shadow:
     0 2px 4px tokens.$color-shadow-base,
     0 4px 8px rgba(0, 0, 0, 0.2);
-  font-size: 16px;
+  font-size: tokens.$font-size-16;
   z-index: tokens.$z-drawer;
   position: relative;
 }
@@ -171,7 +171,7 @@
     border: none;
     margin-right: 10px;
     padding: 5px;
-    font-size: 13px;
+    font-size: tokens.$font-size-14;
     margin-bottom: 8px;
   }
 }
@@ -183,7 +183,7 @@
   background: none;
   color: white;
   font-family: "hufs-font-m";
-  font-size: 14px;
+  font-size: tokens.$font-size-14;
   border-radius: tokens.$radius-sm;
   border: none;
   background-color: tokens.$surface-control-strong;
@@ -209,7 +209,7 @@
   background: none;
   color: white;
   font-family: "hufs-font-m";
-  font-size: 14px;
+  font-size: tokens.$font-size-14;
   border-radius: tokens.$radius-sm;
   border: none;
   background-color: tokens.$surface-control-strong;
@@ -233,7 +233,7 @@
   text-align: center;
   align-content: center;
   opacity: 0.5;
-  font-size: 10px;
+  font-size: tokens.$font-size-10;
 }
 .link-remove-btn:hover {
   background-color: tokens.$surface-dropdown;
