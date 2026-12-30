@@ -4,6 +4,20 @@ import useStopSwiper from "../../hooks/useStopSwiper";
 import useSettingStore from "../../store/useSettingStore";
 import { isSameKstWeek } from "../../utils/mealWeek";
 
+function formatMealPrice(price) {
+    if (typeof price === 'number') {
+        return Number.isFinite(price) && price !== 0 ? String(price) : '';
+    }
+    if (typeof price !== 'string') {
+        return '';
+    }
+    const trimmed = price.trim();
+    if (!trimmed || /^0+(?:,0+)*\s*원?$/.test(trimmed)) {
+        return '';
+    }
+    return trimmed;
+}
+
 function getTodayFacultyMeals(facultyMeals, todayDay, isCurrentWeek) {
     if (!isCurrentWeek || todayDay < 1 || !Array.isArray(facultyMeals)) {
         return [];
@@ -19,7 +33,7 @@ function getTodayFacultyMeals(facultyMeals, todayDay, isCurrentWeek) {
             return acc;
         }
         const time = typeof item.time === 'string' ? item.time.trim() : '';
-        const price = typeof menuForToday?.price === 'string' ? menuForToday.price.trim() : '';
+        const price = formatMealPrice(menuForToday?.price);
         acc.push({
             label: time ? `교수회관 ${time}` : '교수회관',
             name,
@@ -85,9 +99,9 @@ function MealData({ meals, idx, todayDay }) {
     // 옵셔널 체이닝(?.)을 사용하여 안전하게 오늘의 메뉴 정보에 접근합니다.
     const menuForToday = meals[idx]?.menus?.[todayDay - 1];
 
-    // 메뉴가 없으면 "운영 정보 없음"을, 가격이 없으면 빈 문자열을 할당합니다.
+    // 메뉴가 없으면 "운영 정보 없음"을, 가격이 없거나 0이면 빈 문자열을 할당합니다.
     const todayMenu = menuForToday?.name || "운영 정보 없음";
-    const todayPrice = menuForToday?.price || "";
+    const todayPrice = formatMealPrice(menuForToday?.price);
 
     return(
     <>
