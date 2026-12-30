@@ -4,12 +4,12 @@ import useSettingStore from "../../store/useSettingStore";
 import track from "../../api/track";
 
 export default function LibrarySeats() {
-  const { data, isError, isLoading } = useLibraryData();
+  const { data, isError, isLoading, fetchStatus } = useLibraryData();
   const seats = data?.data.list;
   const { selectedCampus } = useSettingStore();
 
   if (isLoading && !data) return <LibrarySeatsSkeleton />;
-  if (isError && !data) {
+  if ((isError || fetchStatus === 'paused') && !data) {
     return (
       <div className="seats-main-container seats-empty">
         <div className="seats-header">

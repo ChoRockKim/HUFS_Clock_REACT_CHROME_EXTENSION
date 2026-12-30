@@ -4,14 +4,14 @@ import { isValidMonthDay, isValidSchedule, loadScheduleCache } from "../../utils
 import './LeftTime.scss'
 
 export default function LeftTime() {
-    const { data, isError, isLoading } = useData();
+    const { data, isError, isLoading, fetchStatus } = useData();
 
     const serverSchedule = isValidSchedule(data?.schedule) ? data.schedule : null;
     const schedule = serverSchedule ?? loadScheduleCache();
 
     if (!schedule) {
         if (isLoading && !data) return <div className="loading-text">불러오는 중....</div>;
-        if (isError && !data) return <div className="error-text">네트워크 연결을 확인해주세요.</div>;
+        if ((isError || fetchStatus === 'paused') && !data) return <div className="error-text">네트워크 연결을 확인해주세요.</div>;
         if (!data) return null;
         return <div className="error-text">오류가 발생했습니다. <br/>관리자에게 문의해주세요.</div>;
     }

@@ -66,10 +66,11 @@ async function openNewTab({
   showMeal = false,
   showLibrary = false,
   mealOn = true,
+  online = true,
 } = {}) {
   vi.resetModules()
   const [
-    { QueryClient },
+    { QueryClient, onlineManager },
     { PersistQueryClientProvider },
     { default: useSettingStore },
     { queryClient: baseQueryClient, persistOptions },
@@ -88,6 +89,7 @@ async function openNewTab({
     import('./components/Library/LibrarySeats'),
   ])
 
+  onlineManager.setOnline(online)
   useSettingStore.setState({ selectedCampus: campus })
 
   const client = new QueryClient({
@@ -107,6 +109,7 @@ async function openNewTab({
     ...rendered,
     client,
     persistOptions,
+    onlineManager,
   }
 }
 
@@ -770,6 +773,152 @@ describe('O11. 학식 데이터가 없는 학생', () => {
     const status = screen.getByRole('status')
     expect(status).toHaveTextContent('이번 주 학식 정보를 불러오지 못했습니다.')
     expect(status).toHaveClass('card-status-message')
+    tab.unmount()
+  })
+})
+
+describe('P1. 처음 설치했고 브라우저가 오프라인인 학생', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    window.localStorage.clear()
+    mockAxiosGet.mockReset()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    window.localStorage.clear()
+  })
+
+  it('실제 onlineManager.setOnline(false) 상태에서 새 탭을 열면 종강 시계·공지사항·열람실·학식 모두 안내 문구가 보인다', async () => {
+    // Given: 처음 설치해 저장본이 없고 브라우저가 실제 오프라인(onlineManager.setOnline(false)) 상태다
+    vi.setSystemTime(new Date('2026-04-15T09:00:00Z'))
+
+    // When: 새 탭을 연다
+    const tab = await openNewTab({
+      showNotice: true,
+      showLibrary: true,
+      showMeal: true,
+      mealOn: true,
+      online: false,
+    })
+    await settleSession()
+
+    // Then: 요청이 paused 상태가 되어도 종강 시계, 공지사항, 열람실, 학식 모두 안내 문구가 보인다
+    expect(tab.client.getQueryState(['schoolData', 'SEOUL'])?.fetchStatus).toBe('paused')
+    expect(tab.client.getQueryState(['schoolNameForLibrary', 'SEOUL'])?.fetchStatus).toBe('paused')
+    expect(screen.getByText('네트워크 연결을 확인해주세요.')).toBeInTheDocument()
+    expect(screen.getByText('공지사항을 불러오지 못했습니다.')).toBeInTheDocument()
+    expect(screen.getByText('열람실 여석을 불러오지 못했습니다.')).toBeInTheDocument()
+    expect(screen.getByText('이번 주 학식 정보를 불러오지 못했습니다.')).toBeInTheDocument()
+    expect(mockAxiosGet).not.toHaveBeenCalled()
+
+    tab.onlineManager.setOnline(true)
+    tab.unmount()
+  })
+})
+
+describe('P2. 오프라인이었다가 다시 연결된 학생', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    window.localStorage.clear()
+    mockAxiosGet.mockReset()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    window.localStorage.clear()
+  })
+
+  it('P1 오프라인 상태에서 다시 연결되면 안내 문구가 사라지고 새 데이터가 보인다', async () => {
+    // Given: 처음 설치해 브라우저가 오프라인인 P1 상태다
+    vi.setSystemTime(new Date('2026-04-15T09:00:00Z'))
+    mockAxiosGet.mockImplementation((url) => {
+      if (url.includes('/api/library')) {
+        return Promise.resolve({
+          data: {
+            data: {
+              list: [{ id: 1, name: '제1열람실', seats: { available: 42, total: 100 } }],
+            },
+          },
+        })
+      }
+      return Promise.resolve({
+        data: createSampleSchoolData({
+          noticeTitle: '재연결 후 새 공지',
+          wednesdayMenu: '재연결 후 수요일 돈까스',
+        }),
+      })
+    })
+
+    const tab = await openNewTab({
+      showNotice: true,
+      showLibrary: true,
+      showMeal: true,
+      mealOn: true,
+      online: false,
+    })
+    await settleSession()
+
+    expect(screen.getByText('네트워크 연결을 확인해주세요.')).toBeInTheDocument()
+    expect(screen.getByText('공지사항을 불러오지 못했습니다.')).toBeInTheDocument()
+    expect(screen.getByText('열람실 여석을 불러오지 못했습니다.')).toBeInTheDocument()
+    expect(screen.getByText('이번 주 학식 정보를 불러오지 못했습니다.')).toBeInTheDocument()
+
+    // When: 브라우저가 다시 온라인으로 연결된다
+    act(() => {
+      tab.onlineManager.setOnline(true)
+    })
+    await settleSession()
+
+    // Then: 안내 문구가 사라지고 종강 시계·공지·열람실·학식 새 데이터가 보인다
+    expect(screen.queryByText('네트워크 연결을 확인해주세요.')).not.toBeInTheDocument()
+    expect(screen.queryByText('공지사항을 불러오지 못했습니다.')).not.toBeInTheDocument()
+    expect(screen.queryByText('열람실 여석을 불러오지 못했습니다.')).not.toBeInTheDocument()
+    expect(screen.queryByText('이번 주 학식 정보를 불러오지 못했습니다.')).not.toBeInTheDocument()
+
+    expect(screen.getByText(/1학기 종강까지\.\.\. \(6\.21\)/)).toBeInTheDocument()
+    expect(screen.getByText('재연결 후 새 공지')).toBeInTheDocument()
+    expect(screen.getByText('제1열람실')).toBeInTheDocument()
+    expect(screen.getByText('재연결 후 수요일 돈까스')).toBeInTheDocument()
+    tab.unmount()
+  })
+})
+
+describe('P3. 3월 1일이고 지난 학년도 저장본만 있으며 브라우저가 오프라인인 학생', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    window.localStorage.clear()
+    mockAxiosGet.mockReset()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    window.localStorage.clear()
+  })
+
+  it('3월 1일에 지난 학년도 저장본만 있는 상태로 브라우저 오프라인에서 새 탭을 열면 네트워크 안내 문구가 보인다', async () => {
+    // Given: 2025년 12월에 받은 지난 학년도 저장본만 있고 현재는 2026년 3월 1일이며 브라우저가 오프라인이다
+    saveScheduleCache(
+      {
+        first_start: '03.02',
+        first_end: '06.21',
+        second_start: '09.01',
+        second_end: '12.20',
+      },
+      new Date('2025-12-10T03:00:00Z').getTime(),
+    )
+    vi.setSystemTime(new Date('2026-02-28T15:00:01Z')) // 2026-03-01 00:00:01 KST
+
+    // When: 새 탭을 연다
+    const tab = await openNewTab({ showNotice: false, online: false })
+    await settleSession()
+
+    // Then: 지난 학년도 저장본을 쓰지 않고 네트워크 안내 문구가 보인다
+    expect(tab.client.getQueryState(['schoolData', 'SEOUL'])?.fetchStatus).toBe('paused')
+    expect(screen.getByText('네트워크 연결을 확인해주세요.')).toBeInTheDocument()
+    expect(screen.queryByText(/개강까지|종강까지/)).not.toBeInTheDocument()
+
+    tab.onlineManager.setOnline(true)
     tab.unmount()
   })
 })
