@@ -7,8 +7,8 @@ $from-edge: 20px;
 
 .Notice-table-container {
     position: fixed;
-    top: max(110px, calc(100vh - 580px));
-    bottom: 180px;
+    top: tokens.$notice-card-top;
+    bottom: tokens.$notice-card-bottom;
     left: $from-edge;
     @extend %glass-card;
     background-color: rgba(0,0,0,0.15);
