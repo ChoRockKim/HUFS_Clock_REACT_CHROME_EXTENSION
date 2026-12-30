@@ -29,7 +29,7 @@
   height: 100%;
   overflow: visible;
   position: relative;
-  z-index: 2;
+  z-index: tokens.$z-widget;
 }
 
 .dev-intro-btn {

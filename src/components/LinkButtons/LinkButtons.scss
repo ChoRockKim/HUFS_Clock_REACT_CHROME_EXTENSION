@@ -12,7 +12,7 @@
   display: flex;
   transition: all 0.4s;
   transition-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
-  z-index: 10;
+  z-index: tokens.$z-drawer;
 }
 
 .toggle-appear-box {
@@ -49,7 +49,7 @@
   padding: 15px;
   color: white;
   font-family: "hufs-font-m";
-  z-index: 10;
+  z-index: tokens.$z-drawer;
 }
 
 .appear-toggle {
@@ -57,7 +57,7 @@
 }
 
 .pinned-low {
-  z-index: 1;
+  z-index: tokens.$z-low;
 }
 
 .remove-toggle {
@@ -121,7 +121,7 @@
     0 2px 4px rgba(0, 0, 0, 0.3),
     0 4px 8px rgba(0, 0, 0, 0.2);
   font-size: 16px;
-  z-index: 10;
+  z-index: tokens.$z-drawer;
   position: relative;
 }
 
@@ -146,7 +146,7 @@
   border-radius: 10px;
   width: 288px;
   height: 170px;
-  z-index: 15;
+  z-index: tokens.$z-drawer-modal;
   padding: 10px;
   font-family: "hufs-font-m";
   color: white;
