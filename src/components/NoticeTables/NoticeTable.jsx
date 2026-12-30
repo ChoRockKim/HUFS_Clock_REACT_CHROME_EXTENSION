@@ -16,9 +16,9 @@ function NoticeTable() {
     if (isLoading && !data) return <div><SkeletonUI/></div>;
     if (isError && !data) {
         return (
-            <div className="Notice-table-container" {...stopSwiperHandlers}>
+            <div className="Notice-table-container notice-empty" {...stopSwiperHandlers}>
                 <div className='notice-header'>⦁ 공지사항</div>
-                <div>공지사항을 불러오지 못했습니다.</div>
+                <div className="card-status-message" role="status">공지사항을 불러오지 못했습니다.</div>
             </div>
         );
     }

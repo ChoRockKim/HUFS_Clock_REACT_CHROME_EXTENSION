@@ -11,14 +11,14 @@ export default function LibrarySeats() {
   if (isLoading && !data) return <LibrarySeatsSkeleton />;
   if (isError && !data) {
     return (
-      <div className="seats-main-container">
+      <div className="seats-main-container seats-empty">
         <div className="seats-header">
           <div className="seats-title">
             <span>⦁ 실시간 열람실 여석</span>
           </div>
         </div>
-        <div className="seats-list-box">
-          <div className="seats-error">열람실 여석을 불러오지 못했습니다.</div>
+        <div className="card-status-message" role="status">
+          열람실 여석을 불러오지 못했습니다.
         </div>
       </div>
     );

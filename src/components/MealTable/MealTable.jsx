@@ -30,7 +30,7 @@ export default function MealTable({ mealOn }) {
                     return <MealData meals={meals} idx={idx} key={idx} todayDay={todayDay}/>
                 })
             ) : (
-                <div className="mealtable-status">
+                <div className="card-status-message" role="status">
                     {isFetching
                         ? "학식 정보를 불러오는 중입니다."
                         : "이번 주 학식 정보를 불러오지 못했습니다."}

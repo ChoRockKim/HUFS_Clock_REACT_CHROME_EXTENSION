@@ -59,7 +59,13 @@ function createSampleSchoolData({
 
 // 매 새 탭 시뮬레이션마다 실제 queryClient.js(persistOptions/persister)와 컴포넌트를 같은 모듈 그래프에서 새로 로드한다.
 // persister 내부의 asyncThrottle 타임스탬프가 테스트 간에 간섭하지 않도록 보장한다.
-async function openNewTab({ campus = 'SEOUL', showNotice = true, showMeal = false, mealOn = true } = {}) {
+async function openNewTab({
+  campus = 'SEOUL',
+  showNotice = true,
+  showMeal = false,
+  showLibrary = false,
+  mealOn = true,
+} = {}) {
   vi.resetModules()
   const [
     { QueryClient },
@@ -69,6 +75,7 @@ async function openNewTab({ campus = 'SEOUL', showNotice = true, showMeal = fals
     { default: LeftTime },
     { default: NoticeTable },
     { default: MealTable },
+    { default: LibrarySeats },
   ] = await Promise.all([
     import('@tanstack/react-query'),
     import('@tanstack/react-query-persist-client'),
@@ -77,6 +84,7 @@ async function openNewTab({ campus = 'SEOUL', showNotice = true, showMeal = fals
     import('./components/LeftTime/LeftTime'),
     import('./components/NoticeTables/NoticeTable'),
     import('./components/MealTable/MealTable'),
+    import('./components/Library/LibrarySeats'),
   ])
 
   useSettingStore.setState({ selectedCampus: campus })
@@ -90,6 +98,7 @@ async function openNewTab({ campus = 'SEOUL', showNotice = true, showMeal = fals
       <LeftTime />
       {showNotice && <NoticeTable />}
       {showMeal && <MealTable mealOn={mealOn} />}
+      {showLibrary && <LibrarySeats />}
     </PersistQueryClientProvider>,
   )
 
@@ -570,5 +579,64 @@ describe('O9. 저장본이 깨졌거나 localStorage를 못 쓰는 학생', () =
     expect(screen.getByText(/1학기 종강까지\.\.\. \(6\.21\)/)).toBeInTheDocument()
     expect(screen.getByText('스토리지 차단 환경 공지')).toBeInTheDocument()
     tab.unmount()
+  })
+})
+
+describe('O10. 공지사항·열람실·학식을 불러오지 못한 학생', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    window.localStorage.clear()
+    mockAxiosGet.mockReset()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    window.localStorage.clear()
+  })
+
+  it('세 카드 모두 제목이 남아 있고 같은 스타일 클래스와 role="status"의 안내 문구가 보인다', async () => {
+    // How: 공지사항·열람실은 캐시 없이 오프라인 실패 상태로, 학식은 지난주 캐시만 있는 오프라인 실패 상태로 준비한다
+    vi.setSystemTime(new Date('2026-04-13T09:00:00Z')) // 월요일 18:00 KST
+    mockAxiosGet.mockRejectedValue(new Error('Network Error'))
+
+    // When: 캐시가 없는 상태에서 새 탭을 열어 공지사항과 열람실 카드가 실패한다
+    const tabEmpty = await openNewTab({ showNotice: true, showLibrary: true, showMeal: false })
+    await settleSession()
+
+    // Then: 공지사항·열람실 카드 모두 제목이 남아 있고, 공용 스타일(.card-status-message)과 role="status"를 쓴다
+    expect(screen.getByText('⦁ 공지사항')).toBeInTheDocument()
+    expect(screen.getByText('⦁ 실시간 열람실 여석')).toBeInTheDocument()
+
+    const noticeMsg = screen.getByText('공지사항을 불러오지 못했습니다.')
+    const libraryMsg = screen.getByText('열람실 여석을 불러오지 못했습니다.')
+    expect(noticeMsg).toHaveAttribute('role', 'status')
+    expect(libraryMsg).toHaveAttribute('role', 'status')
+    expect(noticeMsg).toHaveClass('card-status-message')
+    expect(libraryMsg).toHaveClass('card-status-message')
+    expect(libraryMsg).not.toHaveClass('seats-error')
+    expect(tabEmpty.container.querySelector('.Notice-table-container')).toHaveClass('notice-empty')
+    expect(tabEmpty.container.querySelector('.seats-main-container')).toHaveClass('seats-empty')
+    tabEmpty.unmount()
+
+    // When: 토요일에 학식을 받아 둔 뒤 다음 주 월요일에 오프라인으로 새 탭을 연다
+    vi.setSystemTime(new Date('2026-04-11T03:00:00Z'))
+    mockAxiosGet.mockResolvedValueOnce({ data: createSampleSchoolData() })
+    const tabPrevWeek = await openNewTab({ showNotice: false, showMeal: true })
+    await settleSession()
+    tabPrevWeek.unmount()
+
+    vi.setSystemTime(new Date('2026-04-13T09:00:00Z'))
+    mockAxiosGet.mockRejectedValue(new Error('Network Error'))
+    const tabNewWeek = await openNewTab({ showNotice: false, showMeal: true })
+    await settleSession()
+
+    // Then: 학식 카드도 제목이 남아 있고, 공지사항·열람실과 동일한 클래스와 role="status"로 안내 문구를 보여준다
+    expect(screen.getByText('🍽️ 오늘의 학식')).toBeInTheDocument()
+    const mealMsg = screen.getByText('이번 주 학식 정보를 불러오지 못했습니다.')
+    expect(mealMsg).toHaveAttribute('role', 'status')
+    expect(mealMsg).toHaveClass('card-status-message')
+    expect(mealMsg.className).toBe(noticeMsg.className)
+    expect(mealMsg.className).toBe(libraryMsg.className)
+    tabNewWeek.unmount()
   })
 })

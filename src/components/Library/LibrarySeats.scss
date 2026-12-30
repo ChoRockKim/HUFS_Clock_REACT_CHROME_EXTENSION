@@ -65,6 +65,11 @@
     // background-color: rgba(255, 255, 255, 0.05);
     background-color: rgba(0, 45, 86, 0.05);;
 
+    &.seats-empty {
+        display: flex;
+        flex-direction: column;
+    }
+
     .seats-title {
         font-size: 21px;
         margin-bottom: 10px;
@@ -105,6 +110,7 @@
   display: flex;
   flex-direction: row;
   position: relative;
+  flex-shrink: 0;
 }
 
 .seats-book {
@@ -152,11 +158,6 @@ background: rgba(0, 45, 86, 1);
 height: 28px;
 width: 48px;
 border-radius: 0;
-}
-
-.seats-error {
-  font-size: 15px;
-  color: rgba(255, 255, 255, 0.85);
 }
 
 .seat-name-skeleton,
