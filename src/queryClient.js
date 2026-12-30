@@ -35,6 +35,28 @@ export const queryClient = new QueryClient({
   },
 })
 
+// 1-1-1. online 이벤트 시 낡았거나 실패한 화면용 쿼리를 다시 요청
+// React Query의 onlineManager는 navigator.onLine을 보지 않고 true로 시작하므로,
+// 오프라인으로 열린 탭은 offline 이벤트 없이 online 이벤트만 받아 자동 재요청이 일어나지 않는다.
+// navigator.onLine이 잘못 false인 환경(VPN·가상 네트워크)이 있어 onlineManager.setOnline(navigator.onLine)으로 맞추지 않는다.
+const onlineRefetchClients = new WeakSet()
+
+export function setupOnlineRefetch(client, target = typeof window !== 'undefined' ? window : null) {
+  if (!target || onlineRefetchClients.has(client)) return
+  onlineRefetchClients.add(client)
+  target.addEventListener('online', () => {
+    client.refetchQueries(
+      {
+        type: 'active',
+        predicate: (query) => query.isStale() || query.state.status === 'error',
+      },
+      { cancelRefetch: false },
+    )
+  })
+}
+
+setupOnlineRefetch(queryClient)
+
 // 1-2. AsyncStorage 래퍼 생성
 const localStoragePersister = {
   getItem: async (key) => {

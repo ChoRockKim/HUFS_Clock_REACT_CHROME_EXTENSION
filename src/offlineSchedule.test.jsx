@@ -67,10 +67,14 @@ async function openNewTab({
   showLibrary = false,
   mealOn = true,
   online = true,
+  useAppClient = false,
 } = {}) {
   vi.resetModules()
+  // 앱 모듈을 불러오기 전에 값을 맞춘다. 앱 코드가 onlineManager를 건드리면 그대로 드러난다.
+  const { QueryClient, onlineManager } = await import('@tanstack/react-query')
+  onlineManager.setOnline(online)
+
   const [
-    { QueryClient, onlineManager },
     { PersistQueryClientProvider },
     { default: useSettingStore },
     { queryClient: baseQueryClient, persistOptions },
@@ -79,7 +83,6 @@ async function openNewTab({
     { default: MealTable },
     { default: LibrarySeats },
   ] = await Promise.all([
-    import('@tanstack/react-query'),
     import('@tanstack/react-query-persist-client'),
     import('./store/useSettingStore'),
     import('./queryClient.js'),
@@ -89,12 +92,14 @@ async function openNewTab({
     import('./components/Library/LibrarySeats'),
   ])
 
-  onlineManager.setOnline(online)
   useSettingStore.setState({ selectedCampus: campus })
 
-  const client = new QueryClient({
-    defaultOptions: baseQueryClient.getDefaultOptions(),
-  })
+  // useAppClient: 실제 앱이 쓰는 queryClient(online 이벤트 리스너 등록 포함)를 그대로 사용한다.
+  const client = useAppClient
+    ? baseQueryClient
+    : new QueryClient({
+        defaultOptions: baseQueryClient.getDefaultOptions(),
+      })
 
   const rendered = render(
     <PersistQueryClientProvider client={client} persistOptions={persistOptions}>
@@ -919,6 +924,135 @@ describe('P3. 3월 1일이고 지난 학년도 저장본만 있으며 브라우�
     expect(screen.queryByText(/개강까지|종강까지/)).not.toBeInTheDocument()
 
     tab.onlineManager.setOnline(true)
+    tab.unmount()
+  })
+})
+
+describe('P5. 오프라인인 채로 탭을 열었다가 online 이벤트만 받은 학생', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    window.localStorage.clear()
+    mockAxiosGet.mockReset()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    window.localStorage.clear()
+  })
+
+  it('안내 문구가 나온 뒤 online 이벤트가 오면 새로고침 없이 새 데이터가 보인다', async () => {
+    // Given: 오프라인인 채로 탭을 열어 요청이 세 번 재시도 끝에 실패해 안내 문구가 나왔고 offline 이벤트는 없었다
+    vi.setSystemTime(new Date('2026-04-15T09:00:00Z'))
+    mockAxiosGet.mockRejectedValue(new Error('Network Error'))
+
+    const tab = await openNewTab({
+      showNotice: true,
+      showLibrary: true,
+      useAppClient: true,
+    })
+    await settleSession()
+
+    expect(tab.onlineManager.isOnline()).toBe(true)
+    expect(tab.client.getQueryState(['schoolData', 'SEOUL'])?.status).toBe('error')
+    expect(screen.getByText('공지사항을 불러오지 못했습니다.')).toBeInTheDocument()
+    expect(screen.getByText('열람실 여석을 불러오지 못했습니다.')).toBeInTheDocument()
+
+    mockAxiosGet.mockReset()
+    mockAxiosGet.mockImplementation((url) => {
+      if (url.includes('/api/library')) {
+        return Promise.resolve({
+          data: {
+            data: {
+              list: [{ id: 1, name: '제1열람실', seats: { available: 42, total: 100 } }],
+            },
+          },
+        })
+      }
+      return Promise.resolve({
+        data: createSampleSchoolData({ noticeTitle: '재연결 후 새 공지' }),
+      })
+    })
+
+    // When: 인터넷이 연결되어 window에 online 이벤트가 온다
+    await act(async () => {
+      window.dispatchEvent(new Event('online'))
+    })
+    await settleSession()
+
+    // Then: 새로고침 없이 안내 문구가 사라지고 새 데이터가 보인다
+    expect(screen.queryByText('공지사항을 불러오지 못했습니다.')).not.toBeInTheDocument()
+    expect(screen.queryByText('열람실 여석을 불러오지 못했습니다.')).not.toBeInTheDocument()
+    expect(screen.getByText('재연결 후 새 공지')).toBeInTheDocument()
+    expect(screen.getByText('제1열람실')).toBeInTheDocument()
+    tab.unmount()
+  })
+})
+
+describe('P6. 방금 신선한 데이터를 받은 학생', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    window.localStorage.clear()
+    mockAxiosGet.mockReset()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    window.localStorage.clear()
+  })
+
+  it('online 이벤트가 와도 신선한 데이터는 다시 요청하지 않는다', async () => {
+    // Given: 온라인에서 방금 학교 데이터를 받았다
+    vi.setSystemTime(new Date('2026-04-15T09:00:00Z'))
+    mockAxiosGet.mockResolvedValue({ data: createSampleSchoolData({ noticeTitle: '방금 받은 공지' }) })
+
+    const tab = await openNewTab({ showNotice: true, useAppClient: true })
+    await settleSession()
+
+    expect(screen.getByText('방금 받은 공지')).toBeInTheDocument()
+    const callsBefore = mockAxiosGet.mock.calls.length
+    expect(callsBefore).toBeGreaterThan(0)
+
+    // When: online 이벤트가 온다
+    await act(async () => {
+      window.dispatchEvent(new Event('online'))
+    })
+    await settleSession()
+
+    // Then: 다시 요청하지 않고 화면은 그대로다
+    expect(mockAxiosGet).toHaveBeenCalledTimes(callsBefore)
+    expect(screen.getByText('방금 받은 공지')).toBeInTheDocument()
+    tab.unmount()
+  })
+})
+
+describe('P7. navigator.onLine이 잘못 false인 컴퓨터의 학생', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    window.localStorage.clear()
+    mockAxiosGet.mockReset()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+    window.localStorage.clear()
+  })
+
+  it('navigator.onLine이 false여도 요청이 성공하면 새 탭에서 데이터가 정상으로 보인다', async () => {
+    // Given: navigator.onLine은 false지만 실제 요청은 성공하는 컴퓨터다(VPN·가상 네트워크)
+    vi.setSystemTime(new Date('2026-04-15T09:00:00Z'))
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
+    mockAxiosGet.mockResolvedValue({ data: createSampleSchoolData({ noticeTitle: 'VPN 환경 공지' }) })
+
+    // When: 새 탭을 연다
+    const tab = await openNewTab({ showNotice: true, useAppClient: true })
+    await settleSession()
+
+    // Then: onlineManager를 navigator.onLine으로 맞추지 않으므로 데이터가 정상으로 보인다
+    expect(window.navigator.onLine).toBe(false)
+    expect(tab.onlineManager.isOnline()).toBe(true)
+    expect(screen.getByText('VPN 환경 공지')).toBeInTheDocument()
+    expect(screen.queryByText('공지사항을 불러오지 못했습니다.')).not.toBeInTheDocument()
     tab.unmount()
   })
 })
