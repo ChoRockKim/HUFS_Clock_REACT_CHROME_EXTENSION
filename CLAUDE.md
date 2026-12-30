@@ -40,7 +40,7 @@ Zustand + persist 미들웨어. 크롬 환경에서는 `chrome.storage.local`, �
 | `inCartCourse` | array | 시간표 장바구니 |
 | `userLink` | array | 북마크 링크 (고정 4개 + 커스텀 최대 8개, id 0~11) |
 | `customBookmarkCount` | number | 표시할 커스텀 북마크 수 (기본 4, 최소 4, 최대 8, 2개 단위) |
-| `lastSeenNoticeId` | number \| null | 마지막으로 본 앱 공지 id |
+| `lastSeenNoticeId` | number \| null | 마지막으로 읽은 앱 공지 id ("개발자 공지" 버튼 클릭 시 갱신, 안 읽음 배지 판단에 사용) |
 | `isBookmarkPinned` | boolean | 바로가기 패널 고정 여부 |
 
 캠퍼스 값은 반드시 문자열 `'SEOUL'` 또는 `'GLOBAL'`이어야 한다. 레거시 객체가 들어오면 `App.jsx`가 감지해 `resetCampus()`로 초기화.
@@ -67,8 +67,8 @@ TanStack React Query 5 + `PersistQueryClientProvider`로 캐시를 IndexedDB(`lo
 
 ### 앱 공지 시스템
 - 백엔드: `Hufs_Clock_API/app_notices.json`에 공지 배열 직접 편집 → `GET /api/app-notices`로 제공
-- 프론트: `src/hooks/useAppNoticeAlert.jsx` — `latest.id > lastSeenNoticeId`이면 SweetAlert2 글래스모피즘 토스트 표시 후 id 저장
-- `App.jsx`에서 `useAppNoticeAlert()` 호출
+- 프론트: `src/hooks/useAppNotice.js` — `hasHydrated`가 true이고 `latest.id > (lastSeenNoticeId ?? 0)`이면 `hasUnread`가 `true`가 되어 `MainPage.jsx`의 "개발자 공지" 버튼 우상단에 빨간 배지를 표시한다. 새 탭을 열 때 자동 팝업이나 자동 읽음 처리는 하지 않는다.
+- "개발자 공지" 버튼을 누르면 SweetAlert2 글래스모피즘 토스트로 최신 공지를 표시하고, 복원 완료 상태이면서 안 읽은 공지일 때만 `lastSeenNoticeId`를 최신 id로 저장한다. 공지가 없거나 불러오지 못한 경우 안내 토스트만 띄우고 읽음 처리하지 않는다.
 
 ### 사용 통계 (GA4) — `src/api/track.js`
 - `track(name, params)` → `POST https://hufs-clock-api.vercel.app/api/track` → 서버가 GA4 Measurement Protocol로 전달. `api_secret`은 Vercel 환경변수(`GA_MEASUREMENT_ID`, `GA_API_SECRET`)에만 있다.

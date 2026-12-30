@@ -9,13 +9,11 @@ import useSettingStore from './store/useSettingStore';
 import IntroSelect from './pages/IntroSelect';
 import { CAMPUS_DATA, resolveBgIndex } from './constants/campusConfig';
 import SubPage1 from './pages/SubPage1';
-import useAppNoticeAlert from './hooks/useAppNoticeAlert';
 import track from './api/track';
 
 function App() {
 
   const {selectedCampus, bgIndex, changeBg, resetCampus} = useSettingStore()
-  useAppNoticeAlert()
   const sentOpenRef = useRef(false)
 
   // 로컬 스토리지에 저장된 레거시 데이터(객체)일 경우를 대비하여 campusKey를 안전하게 추출합니다.
