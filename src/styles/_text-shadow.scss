@@ -1,0 +1,5 @@
+@use 'tokens';
+
+%text-shadow-basic {
+  text-shadow: tokens.$text-shadow-basic;
+}

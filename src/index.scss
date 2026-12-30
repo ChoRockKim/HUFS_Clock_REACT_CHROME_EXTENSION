@@ -1,3 +1,10 @@
+@use './styles/tokens';
+
+@font-face {
+  font-family: tokens.$font-family-base;
+  src: url(../public/한국외대체M.ttf);
+}
+
 .card-status-message {
   flex: 1;
   width: 100%;
