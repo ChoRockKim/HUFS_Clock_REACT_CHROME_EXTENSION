@@ -400,3 +400,420 @@ describe('M3. 버전 1 저장본', () => {
     expect(persisted.state.selectedCampus).toBe('GLOBAL')
   })
 })
+
+describe('D2. 정상 설정 무손실 보존', () => {
+  it('커스텀 북마크 8개, 강의 3개, 이름·학번·캠퍼스·배경·핀·모르는 필드가 값과 순서 그대로 보존된다', async () => {
+    // Given: 정상 설정(커스텀 북마크 8개, 강의 3개, 이름, 학번, 캠퍼스, 배경 순번, 핀, 모르는 필드)이 저장돼 있다
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const fullState = {
+      selectedCampus: 'SEOUL',
+      userName: '김외대',
+      enterYear: '23',
+      bgIndex: 2,
+      lastSeenNoticeId: 7,
+      customBookmarkCount: 8,
+      isBookmarkPinned: true,
+      unknownLegacyField: { keep: 'exact', order: [3, 1, 2] },
+      inCartCourse: [
+        { c_id: 'C101', c_name: '자료구조', time: '월 1 2 (101)' },
+        { c_id: 'C102', c_name: '알고리즘', time: '수 3 4 (202)' },
+        { c_id: 'C103', c_name: '운영체제', time: '금 5 6 (303)' },
+      ],
+      userLink: [
+        { id: 0, hotLinkName: '🏛️ 홈페이지', hotLink: 'https://www.hufs.ac.kr', custom: false },
+        { id: 1, hotLinkName: '✏️ E-class', hotLink: 'https://eclass.hufs.ac.kr', custom: false },
+        { id: 2, hotLinkName: '📖 종정시', hotLink: 'https://wis.hufs.ac.kr', custom: false },
+        { id: 3, hotLinkName: '🏢 Ability', hotLink: 'https://hufsability.hufs.ac.kr', custom: false },
+        { id: 4, hotLinkName: '북마크1', hotLink: 'https://one.example', custom: true },
+        { id: 5, hotLinkName: '북마크2', hotLink: 'https://two.example', custom: true },
+        { id: 6, hotLinkName: '북마크3', hotLink: 'https://three.example', custom: true },
+        { id: 7, hotLinkName: '북마크4', hotLink: 'https://four.example', custom: true },
+        { id: 8, hotLinkName: '북마크5', hotLink: 'https://five.example', custom: true },
+        { id: 9, hotLinkName: '북마크6', hotLink: 'https://six.example', custom: true },
+        { id: 10, hotLinkName: '북마크7', hotLink: 'https://seven.example', custom: true },
+        { id: 11, hotLinkName: '북마크8', hotLink: 'https://eight.example', custom: true },
+      ],
+    }
+    const { chrome, disk } = createFakeChrome({
+      initial: { [STORE_KEY]: JSON.stringify({ state: fullState, version: 1 }) },
+    })
+    vi.stubGlobal('chrome', chrome)
+
+    // When: 새 탭을 열어 복원을 마친다
+    const store = await loadStore()
+    await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+    await sleep(50)
+
+    // Then: 저장값이 전과 완전히 같고 경고도 남기지 않는다
+    const state = store.getState()
+    expect(state.selectedCampus).toBe('SEOUL')
+    expect(state.userName).toBe('김외대')
+    expect(state.enterYear).toBe('23')
+    expect(state.bgIndex).toBe(2)
+    expect(state.lastSeenNoticeId).toBe(7)
+    expect(state.customBookmarkCount).toBe(8)
+    expect(state.isBookmarkPinned).toBe(true)
+    expect(state.unknownLegacyField).toEqual({ keep: 'exact', order: [3, 1, 2] })
+    expect(state.inCartCourse).toEqual(fullState.inCartCourse)
+    expect(state.userLink).toEqual(fullState.userLink)
+    expect(JSON.parse(disk[STORE_KEY]).state).toEqual(fullState)
+    expect(warnSpy).not.toHaveBeenCalled()
+    warnSpy.mockRestore()
+  })
+
+  it('원래 정상 배열이었던 userLink는 고정 링크가 일부 없어도 아무것도 채워 넣지 않는다', async () => {
+    // Given: 고정 링크 1개와 커스텀 1개만 들어 있는 정상 배열이다
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const normalPartialLinks = [
+      { id: 0, hotLinkName: '🏛️ 홈페이지', hotLink: 'https://www.hufs.ac.kr', custom: false },
+      { id: 4, hotLinkName: '내 북마크', hotLink: 'https://my.example', custom: true },
+    ]
+    const { chrome } = createFakeChrome({
+      initial: {
+        [STORE_KEY]: JSON.stringify({
+          state: { selectedCampus: 'SEOUL', userLink: normalPartialLinks },
+          version: 1,
+        }),
+      },
+    })
+    vi.stubGlobal('chrome', chrome)
+
+    // When: 새 탭을 열어 복원을 마친다
+    const store = await loadStore()
+    await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+    // Then: 원래 배열 그대로 유지되고 경고가 없다
+    expect(store.getState().userLink).toEqual(normalPartialLinks)
+    expect(warnSpy).not.toHaveBeenCalled()
+    warnSpy.mockRestore()
+  })
+})
+
+describe('D3. 깨진 userLink 보정 및 개인정보 미노출 경고', () => {
+  it('문자열·숫자·null·빈 객체·살릴 항목 없는 배열이면 기본값으로 복구하되 이름과 시간표는 보존한다', async () => {
+    const brokenCases = ['broken', 123, null, {}, { a: 'not-object' }, [null, 'bad', 42]]
+    const courses = [{ c_id: 'C201', c_name: '컴퓨터구조', time: '화 2 3 (102)' }]
+
+    for (const badUserLink of brokenCases) {
+      // Given: userLink가 손상되었지만 이름·캠퍼스·시간표는 정상이다
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const { chrome } = createFakeChrome({
+        initial: {
+          [STORE_KEY]: JSON.stringify({
+            state: {
+              selectedCampus: 'SEOUL',
+              userName: '홍길동',
+              enterYear: '22',
+              inCartCourse: courses,
+              userLink: badUserLink,
+            },
+            version: 1,
+          }),
+        },
+      })
+      vi.stubGlobal('chrome', chrome)
+
+      // When: 새 탭을 연다
+      const store = await loadStore()
+      await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+      // Then: userLink가 기본값(고정 0~3 포함)으로 복구되고 나머지 필드는 살아 있으며 경고에는 필드명만 남는다
+      const state = store.getState()
+      expect(Array.isArray(state.userLink)).toBe(true)
+      expect(state.userLink.map((l) => l.id).slice(0, 4)).toEqual([0, 1, 2, 3])
+      expect(state.userName).toBe('홍길동')
+      expect(state.enterYear).toBe('22')
+      expect(state.inCartCourse).toEqual(courses)
+      expect(warnSpy).toHaveBeenCalledTimes(1)
+      expect(warnSpy.mock.calls[0][0]).toContain('userLink')
+      expect(warnSpy.mock.calls[0][0]).not.toContain('홍길동')
+      warnSpy.mockRestore()
+    }
+  })
+
+  it('항목을 담은 객체나 null이 섞인 배열이면 살릴 북마크를 유지하고 빠진 고정 링크(id 0~3)를 채운다', async () => {
+    const privateBookmark = {
+      id: 4,
+      hotLinkName: '비밀북마크이름',
+      hotLink: 'https://secret.private.example/token',
+      custom: true,
+    }
+    const courses = [{ c_id: 'C301', c_name: '네트워크', time: '목 4 5 (404)' }]
+
+    // Given: {0: {...}, 4: {...}} 객체 형태와 null이 섞인 배열 형태를 준비한다
+    const salvageCases = [
+      {
+        0: { id: 0, hotLinkName: '🏛️ 홈페이지', hotLink: 'https://www.hufs.ac.kr', custom: false },
+        4: privateBookmark,
+      },
+      [null, { id: 2, hotLinkName: '📖 종정시', hotLink: 'https://wis.hufs.ac.kr', custom: false }, 'bad', privateBookmark],
+    ]
+
+    for (const rawUserLink of salvageCases) {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const { chrome } = createFakeChrome({
+        initial: {
+          [STORE_KEY]: JSON.stringify({
+            state: {
+              selectedCampus: 'GLOBAL',
+              userName: '보존유저',
+              inCartCourse: courses,
+              userLink: rawUserLink,
+            },
+            version: 1,
+          }),
+        },
+      })
+      vi.stubGlobal('chrome', chrome)
+
+      // When: 새 탭을 연다
+      const store = await loadStore()
+      await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+      // Then: 고정 링크 0~3이 모두 채워지고 살릴 북마크·이름·시간표가 유지되며 경고에 개인 값은 남지 않는다
+      const state = store.getState()
+      expect(state.userLink.every((l) => l && typeof l === 'object' && !Array.isArray(l))).toBe(true)
+      expect(state.userLink.filter((l) => !l.custom).map((l) => l.id)).toEqual([0, 1, 2, 3])
+      expect(state.userLink.find((l) => l.id === 4)).toEqual(privateBookmark)
+      expect(state.userName).toBe('보존유저')
+      expect(state.inCartCourse).toEqual(courses)
+      expect(warnSpy).toHaveBeenCalledTimes(1)
+      const warnMsg = String(warnSpy.mock.calls[0][0])
+      expect(warnMsg).toContain('userLink')
+      expect(warnMsg).not.toContain('비밀북마크이름')
+      expect(warnMsg).not.toContain('secret.private.example')
+      warnSpy.mockRestore()
+    }
+  })
+})
+
+describe('D4. 깨진 inCartCourse, customBookmarkCount 및 저장본 전체 보정', () => {
+  it('inCartCourse가 배열이 아니거나 null이 섞여도 보정되고 북마크는 그대로다', async () => {
+    const savedLinks = [
+      { id: 0, hotLinkName: '🏛️ 홈페이지', hotLink: 'https://www.hufs.ac.kr', custom: false },
+      { id: 4, hotLinkName: '살아있는 북마크', hotLink: 'https://keep.example', custom: true },
+    ]
+    const courseA = { c_id: 'C401', c_name: '데이터베이스', time: '월 3 4 (105)' }
+
+    const cases = [
+      { raw: 'broken', expected: [] },
+      { raw: null, expected: [] },
+      { raw: {}, expected: [] },
+      { raw: { 0: courseA, 1: null }, expected: [courseA] },
+      { raw: [null, courseA, 'invalid'], expected: [courseA] },
+    ]
+
+    for (const { raw, expected } of cases) {
+      // Given: inCartCourse가 깨졌고 userLink는 정상이다
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const { chrome } = createFakeChrome({
+        initial: {
+          [STORE_KEY]: JSON.stringify({
+            state: { selectedCampus: 'SEOUL', inCartCourse: raw, userLink: savedLinks },
+            version: 1,
+          }),
+        },
+      })
+      vi.stubGlobal('chrome', chrome)
+
+      // When: 새 탭을 연다
+      const store = await loadStore()
+      await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+      // Then: inCartCourse가 안전하게 보정되고 북마크는 그대로다
+      expect(store.getState().inCartCourse).toEqual(expected)
+      expect(store.getState().userLink).toEqual(savedLinks)
+      expect(warnSpy).toHaveBeenCalledTimes(1)
+      expect(warnSpy.mock.calls[0][0]).toContain('inCartCourse')
+      warnSpy.mockRestore()
+    }
+  })
+
+  it('customBookmarkCount가 4~8의 짝수가 아니면 4로 되돌리고 북마크 데이터는 건드리지 않는다', async () => {
+    const eightCustomLinks = [
+      { id: 0, hotLinkName: '🏛️ 홈페이지', hotLink: 'https://www.hufs.ac.kr', custom: false },
+      ...Array.from({ length: 8 }, (_, i) => ({
+        id: 4 + i,
+        hotLinkName: `커스텀${i + 1}`,
+        hotLink: `https://c${i + 1}.example`,
+        custom: true,
+      })),
+    ]
+
+    for (const badCount of [0, 2, 3, 5, 7, 10, -4, '6', null, {}]) {
+      // Given: customBookmarkCount가 잘못된 값이고 북마크 8개가 저장돼 있다
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const { chrome } = createFakeChrome({
+        initial: {
+          [STORE_KEY]: JSON.stringify({
+            state: {
+              selectedCampus: 'SEOUL',
+              customBookmarkCount: badCount,
+              userLink: eightCustomLinks,
+            },
+            version: 1,
+          }),
+        },
+      })
+      vi.stubGlobal('chrome', chrome)
+
+      // When: 새 탭을 연다
+      const store = await loadStore()
+      await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+      // Then: customBookmarkCount는 4로 보정되고 북마크 데이터 자체는 그대로 남는다
+      expect(store.getState().customBookmarkCount).toBe(4)
+      expect(store.getState().userLink).toEqual(eightCustomLinks)
+      expect(warnSpy).toHaveBeenCalledTimes(1)
+      expect(warnSpy.mock.calls[0][0]).toContain('customBookmarkCount')
+      warnSpy.mockRestore()
+    }
+  })
+
+  it('저장본 state가 null이거나 객체가 아니면 기본값으로 복구한다', async () => {
+    for (const badState of [null, 'broken', 123, [1, 2]]) {
+      // Given: 저장본의 state 자체가 null 또는 비객체이다
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const { chrome } = createFakeChrome({
+        initial: { [STORE_KEY]: JSON.stringify({ state: badState, version: 1 }) },
+      })
+      vi.stubGlobal('chrome', chrome)
+
+      // When: 새 탭을 연다
+      const store = await loadStore()
+      await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+      // Then: 기본값으로 복구되어 크래시하지 않는다
+      const state = store.getState()
+      expect(state.selectedCampus).toBeNull()
+      expect(state.inCartCourse).toEqual([])
+      expect(state.customBookmarkCount).toBe(4)
+      expect(state.userLink).toHaveLength(12)
+      expect(warnSpy).toHaveBeenCalledTimes(1)
+      warnSpy.mockRestore()
+    }
+  })
+})
+
+describe('D5. 깨진 상태로 연 뒤 북마크를 추가하고 새 탭을 다시 열면 남아 있다', () => {
+  it('D3 상태로 복구한 뒤 북마크를 추가하면 다음 새 탭에도 유지된다', async () => {
+    // Given: userLink가 깨진 저장본으로 첫 새 탭을 연다
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { chrome, disk } = createFakeChrome({
+      initial: {
+        [STORE_KEY]: JSON.stringify({
+          state: { selectedCampus: 'SEOUL', userName: '재열기유저', userLink: 'broken' },
+          version: 1,
+        }),
+      },
+    })
+    vi.stubGlobal('chrome', chrome)
+
+    const tab1 = await loadStore()
+    await vi.waitFor(() => expect(tab1.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+    // When: 북마크를 추가하고 새 탭(새 스토어 인스턴스)을 다시 연다
+    tab1.getState().updateUserLink({
+      id: 4,
+      hotLinkName: '새로 추가한 북마크',
+      hotLink: 'https://added.example',
+      custom: true,
+    })
+    await vi.waitFor(
+      () => expect(JSON.parse(disk[STORE_KEY]).state.userLink.find((l) => l.id === 4)?.hotLinkName).toBe('새로 추가한 북마크'),
+      { timeout: 2000 }
+    )
+
+    const tab2 = await loadStore()
+    await vi.waitFor(() => expect(tab2.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+    // Then: 추가한 북마크와 기존 이름이 그대로 남아 있다
+    expect(tab2.getState().userLink.find((l) => l.id === 4)).toEqual({
+      id: 4,
+      hotLinkName: '새로 추가한 북마크',
+      hotLink: 'https://added.example',
+      custom: true,
+    })
+    expect(tab2.getState().userName).toBe('재열기유저')
+    warnSpy.mockRestore()
+  })
+})
+
+describe('D6. 열린 탭에 다른 탭으로부터 깨진 값이 들어올 때 동기화', () => {
+  it('onChanged로 깨진 값이 들어와 rehydrate돼도 상태가 보정되고 저장이 반복되지 않는다', async () => {
+    // Given: 정상 상태로 열린 탭이 복원을 마쳤다
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { chrome, local } = createFakeChrome({
+      initial: { [STORE_KEY]: makeSavedState() },
+    })
+    vi.stubGlobal('chrome', chrome)
+
+    const tab = await loadStore()
+    await vi.waitFor(() => expect(tab.getState().hasHydrated).toBe(true), { timeout: 2000 })
+    await sleep(50)
+    local.set.mockClear()
+
+    // When: 다른 탭에서 깨진 userLink·inCartCourse·customBookmarkCount를 저장한다
+    const corruptedFromOtherTab = JSON.stringify({
+      state: {
+        selectedCampus: 'SEOUL',
+        userName: '다른탭유저',
+        userLink: 'broken-from-other-tab',
+        inCartCourse: null,
+        customBookmarkCount: 99,
+      },
+      version: 1,
+    })
+    await local.set({ [STORE_KEY]: corruptedFromOtherTab })
+    await sleep(100)
+
+    // Then: 탭의 상태가 안전하게 보정되고, rehydrate로 인한 추가 저장(무한 루프)이 발생하지 않는다
+    const state = tab.getState()
+    expect(state.selectedCampus).toBe('SEOUL')
+    expect(state.userName).toBe('다른탭유저')
+    expect(Array.isArray(state.userLink)).toBe(true)
+    expect(state.userLink.map((l) => l.id).slice(0, 4)).toEqual([0, 1, 2, 3])
+    expect(state.inCartCourse).toEqual([])
+    expect(state.customBookmarkCount).toBe(4)
+    expect(state.hasHydrated).toBe(true)
+    expect(local.set).toHaveBeenCalledTimes(1) // 외부 주입 1회만, 스토어의 되쓰기 0회
+    expect(warnSpy).toHaveBeenCalled()
+    warnSpy.mockRestore()
+  })
+})
+
+describe('D7. version 0 저장본 복원 호환성', () => {
+  it('version 0 저장본에 깨진 필드가 있어도 나머지 설정이 모두 남아 있다', async () => {
+    // Given: version 0 저장본에 정상 이름·캠퍼스·시간표와 깨진 userLink가 함께 있다
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const v0State = {
+      selectedCampus: 'SEOUL',
+      userName: '구버전학생',
+      enterYear: '21',
+      inCartCourse: [{ c_id: 'C701', c_name: '선형대수', time: '수 1 2 (101)' }],
+      userLink: {
+        4: { id: 4, hotLinkName: '구버전북마크', hotLink: 'https://v0.example', custom: true },
+      },
+    }
+    const { chrome, disk } = createFakeChrome({
+      initial: { [STORE_KEY]: JSON.stringify({ state: v0State, version: 0 }) },
+    })
+    vi.stubGlobal('chrome', chrome)
+
+    // When: 새 탭을 연다
+    const store = await loadStore()
+    await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+    await sleep(50)
+
+    // Then: 기존 설정과 살린 북마크가 모두 남고 고정 링크가 보완된다
+    const state = store.getState()
+    expect(state.selectedCampus).toBe('SEOUL')
+    expect(state.userName).toBe('구버전학생')
+    expect(state.enterYear).toBe('21')
+    expect(state.inCartCourse).toEqual(v0State.inCartCourse)
+    expect(state.userLink.filter((l) => !l.custom).map((l) => l.id)).toEqual([0, 1, 2, 3])
+    expect(state.userLink.find((l) => l.id === 4)?.hotLinkName).toBe('구버전북마크')
+    expect(JSON.parse(disk[STORE_KEY]).version).toBe(1)
+    warnSpy.mockRestore()
+  })
+})
