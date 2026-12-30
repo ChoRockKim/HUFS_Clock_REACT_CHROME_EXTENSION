@@ -1,7 +1,7 @@
 @use 'tokens';
 
 $bg: tokens.$glass-bg-white-05 !default;
-$after-background: tokens.$glass-highlight-left !default;
+$show-after-background: true !default;
 
 %glass-card {
   background: $bg;
@@ -31,7 +31,7 @@ $after-background: tokens.$glass-highlight-left !default;
   left: 0;
   width: 1px;
   height: 100%;
-  @if $after-background != null {
-    background: $after-background;
+  @if $show-after-background {
+    background: tokens.$glass-highlight-left;
   }
 }
