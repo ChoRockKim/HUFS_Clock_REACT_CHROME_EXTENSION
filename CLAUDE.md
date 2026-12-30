@@ -43,7 +43,7 @@ Zustand + persist 미들웨어. 크롬 환경에서는 `chrome.storage.local`, �
 | `lastSeenNoticeId` | number \| null | 마지막으로 읽은 앱 공지 id ("개발자 공지" 버튼 클릭 시 갱신, 안 읽음 배지 판단에 사용) |
 | `isBookmarkPinned` | boolean | 바로가기 패널 고정 여부 |
 
-캠퍼스 값은 반드시 문자열 `'SEOUL'` 또는 `'GLOBAL'`이어야 한다. 레거시 객체가 들어오면 `App.jsx`가 감지해 `resetCampus()`로 초기화. `persist`의 `version`을 올릴 때는 기존 사용자 설정이 지워지지 않도록 `migrate`도 함께 고친다.
+캠퍼스 값은 반드시 문자열 `'SEOUL'` 또는 `'GLOBAL'`이어야 한다. 레거시 객체가 들어오면 `App.jsx`가 감지해 `resetCampus()`로 초기화. `persist`의 `version`을 올릴 때는 기존 사용자 설정이 지워지지 않도록 `migrate`도 함께 고친다. `persist`의 `merge` 옵션이 복원·동기화 시 손상된 저장본과 필드(`userLink`, `inCartCourse`, `customBookmarkCount`)를 한 번에 보정하며, 정상 데이터와 모르는 필드는 그대로 보존하고 보정 시 필드 이름만 `console.warn`으로 남긴다.
 
 ### 캠퍼스 설정 — `src/constants/campusConfig.js`
 `CAMPUS_DATA['SEOUL']`, `CAMPUS_DATA['GLOBAL']` 객체에 API 경로와 배경 이미지 배열(`background`)이 묶여 있다. "배경변경" 버튼이 `changeBg()`로 `bgIndex`를 `(i+1) % 사진 수`로 순환시키고, `App.jsx`가 `resolveBgIndex()`로 범위를 보정해 인라인 `backgroundImage`로 적용한다. 사진을 추가하려면 배열에 넣기만 하면 된다. 새 캠퍼스를 추가하거나 API 경로를 바꿀 때 이 파일을 수정한다.

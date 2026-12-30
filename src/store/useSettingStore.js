@@ -108,6 +108,142 @@ const initialState = {
               { id : 11, hotLinkName: '북마크 추가', hotLink : '', custom: true },],
 };
 
+const DEFAULT_FIXED_LINKS = initialState.userLink.filter((link) => !link.custom);
+const FIXED_LINK_IDS = new Set(DEFAULT_FIXED_LINKS.map((link) => link.id));
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function createDefaultUserLinks() {
+  return initialState.userLink.map((link) => ({ ...link }));
+}
+
+function createDefaultPersistedState() {
+  return {
+    ...initialState,
+    inCartCourse: [],
+    userLink: createDefaultUserLinks(),
+  };
+}
+
+function fillMissingFixedLinks(links) {
+  const existingIds = new Set(links.map((link) => link.id));
+  const hasMissingFixed = DEFAULT_FIXED_LINKS.some((fixed) => !existingIds.has(fixed.id));
+  if (!hasMissingFixed) return links;
+
+  const fixedById = new Map();
+  const others = [];
+  for (const link of links) {
+    if (FIXED_LINK_IDS.has(link.id) && !fixedById.has(link.id)) {
+      fixedById.set(link.id, link);
+    } else {
+      others.push(link);
+    }
+  }
+  const filledFixed = DEFAULT_FIXED_LINKS.map(
+    (fixed) => fixedById.get(fixed.id) ?? { ...fixed }
+  );
+  return [...filledFixed, ...others];
+}
+
+function sanitizeUserLink(raw) {
+  if (Array.isArray(raw)) {
+    if (raw.every(isPlainObject)) {
+      return { fixed: false, value: raw };
+    }
+    const salvaged = raw.filter(isPlainObject);
+    if (salvaged.length === 0) {
+      return { fixed: true, value: createDefaultUserLinks() };
+    }
+    return { fixed: true, value: fillMissingFixedLinks(salvaged) };
+  }
+
+  if (isPlainObject(raw)) {
+    const salvaged = Object.values(raw).filter(isPlainObject);
+    if (salvaged.length === 0) {
+      return { fixed: true, value: createDefaultUserLinks() };
+    }
+    return { fixed: true, value: fillMissingFixedLinks(salvaged) };
+  }
+
+  return { fixed: true, value: createDefaultUserLinks() };
+}
+
+function sanitizeInCartCourse(raw) {
+  if (Array.isArray(raw)) {
+    if (raw.every(isPlainObject)) {
+      return { fixed: false, value: raw };
+    }
+    return { fixed: true, value: raw.filter(isPlainObject) };
+  }
+
+  if (isPlainObject(raw)) {
+    return { fixed: true, value: Object.values(raw).filter(isPlainObject) };
+  }
+
+  return { fixed: true, value: [] };
+}
+
+function sanitizeCustomBookmarkCount(raw) {
+  if (typeof raw === 'number' && Number.isInteger(raw) && raw >= 4 && raw <= 8 && raw % 2 === 0) {
+    return { fixed: false, value: raw };
+  }
+  return { fixed: true, value: initialState.customBookmarkCount };
+}
+
+function mergePersistedState(persistedState, currentState) {
+  if (persistedState === undefined) {
+    return currentState;
+  }
+
+  if (!isPlainObject(persistedState)) {
+    console.warn('[storage] 손상된 설정을 기본값으로 복구했습니다: state');
+    return {
+      ...currentState,
+      ...createDefaultPersistedState(),
+      hasHydrated: currentState.hasHydrated,
+    };
+  }
+
+  const fixedFields = [];
+  const nextPersisted = { ...persistedState };
+  delete nextPersisted.hasHydrated;
+
+  if (nextPersisted.userLink !== undefined) {
+    const result = sanitizeUserLink(nextPersisted.userLink);
+    if (result.fixed) {
+      fixedFields.push('userLink');
+      nextPersisted.userLink = result.value;
+    }
+  }
+
+  if (nextPersisted.inCartCourse !== undefined) {
+    const result = sanitizeInCartCourse(nextPersisted.inCartCourse);
+    if (result.fixed) {
+      fixedFields.push('inCartCourse');
+      nextPersisted.inCartCourse = result.value;
+    }
+  }
+
+  if (nextPersisted.customBookmarkCount !== undefined) {
+    const result = sanitizeCustomBookmarkCount(nextPersisted.customBookmarkCount);
+    if (result.fixed) {
+      fixedFields.push('customBookmarkCount');
+      nextPersisted.customBookmarkCount = result.value;
+    }
+  }
+
+  if (fixedFields.length > 0) {
+    console.warn(`[storage] 손상된 설정 필드를 보정했습니다: ${fixedFields.join(', ')}`);
+  }
+
+  return {
+    ...currentState,
+    ...nextPersisted,
+  };
+}
+
 // Store 생성
 const useSettingStore = create(
   persist(
@@ -180,6 +316,7 @@ const useSettingStore = create(
       // 구버전(0)이나 상위 버전에서 되돌아온 저장본도 사용자 설정을 그대로 보존하고, 누락 필드는 기본 얕은 병합으로 채운다.
       migrate: (persistedState) =>
         persistedState && typeof persistedState === 'object' ? persistedState : {},
+      merge: mergePersistedState,
       // hasHydrated는 순수 메모리 플래그이므로 디스크에 저장하지 않는다
       partialize: (state) => {
         const persisted = { ...state };
