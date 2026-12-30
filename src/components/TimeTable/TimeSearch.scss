@@ -1,5 +1,5 @@
 @use '../../styles/tokens';
-@use '../../styles/glass' with ($bg: tokens.$glass-bg-black-20, $show-after-background: false);
+@use '../../styles/glass' with ($bg: tokens.$widget-bg, $show-after-background: false);
 @use '../../styles/text-shadow';
 
 .search-main-container {

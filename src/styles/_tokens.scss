@@ -3,11 +3,13 @@ $font-family-base: 'hufs-font-m';
 
 // 글래스 카드 배경색 (현재 사용 중인 값을 그대로 유지)
 $glass-bg-white-05: rgba(255, 255, 255, 0.05);
-$glass-bg-black-05: rgba(0, 0, 0, 0.05);
 $glass-bg-black-15: rgba(0, 0, 0, 0.15);
 $glass-bg-black-20: rgba(0, 0, 0, 0.2);
 $glass-bg-black-30: rgba(0, 0, 0, 0.3);
 $glass-bg-black-35: rgba(0, 0, 0, 0.35);
+
+// 두 번째 화면 위젯 공통 배경
+$widget-bg: $glass-bg-black-15;
 
 // 글래스 카드 표면
 $glass-blur: 5px;
