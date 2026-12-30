@@ -31,7 +31,7 @@
   align-content: center;
   padding-left: 1.5px;
   font-size: 20px;
-  border-radius: 10px 0 0 10px;
+  border-radius: tokens.$radius-md 0 0 tokens.$radius-md;
   right: 0;
   top: 50%;
   transform: translateY(-50%);
@@ -45,7 +45,7 @@
   width: 80%;
   height: 100%;
   background-color: rgba(0, 0, 0, 0.25);
-  border-radius: 15px 0 0 15px;
+  border-radius: tokens.$radius-lg 0 0 tokens.$radius-lg;
   padding: 15px;
   color: white;
   font-family: "hufs-font-m";
@@ -83,7 +83,7 @@
   font-size: 16px;
   cursor: pointer;
   padding: 2px 4px;
-  border-radius: 5px;
+  border-radius: tokens.$radius-sm;
   transition:
     color 0.2s ease,
     background-color 0.2s ease;
@@ -108,7 +108,7 @@
 .link-btn-box {
   box-shadow: none;
   background-color: rgba(0, 0, 0, 0.3);
-  border-radius: 10px;
+  border-radius: tokens.$radius-md;
   width: 45%;
   height: 50px;
   margin-bottom: 10px;
@@ -143,7 +143,7 @@
   background-color: rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
-  border-radius: 10px;
+  border-radius: tokens.$radius-md;
   width: 288px;
   height: 170px;
   z-index: tokens.$z-drawer-modal;
@@ -165,7 +165,7 @@
     font-family: "hufs-font-m";
     width: 100%;
     height: 30px;
-    border-radius: 5px;
+    border-radius: tokens.$radius-sm;
     background-color: rgba(0, 0, 0, 0.3);
     color: white;
     border: none;
@@ -184,7 +184,7 @@
   color: white;
   font-family: "hufs-font-m";
   font-size: 14px;
-  border-radius: 5px;
+  border-radius: tokens.$radius-sm;
   border: none;
   background-color: rgba(0, 0, 0, 0.4);
   cursor: pointer;
@@ -210,7 +210,7 @@
   color: white;
   font-family: "hufs-font-m";
   font-size: 14px;
-  border-radius: 5px;
+  border-radius: tokens.$radius-sm;
   border: none;
   background-color: rgba(0, 0, 0, 0.4);
   cursor: pointer;
@@ -229,7 +229,7 @@
   right: 1px;
   width: 20px;
   height: 20px;
-  border-radius: 10px;
+  border-radius: tokens.$radius-full;
   text-align: center;
   align-content: center;
   opacity: 0.5;

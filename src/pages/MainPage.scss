@@ -24,7 +24,7 @@
   top: 20px;
   right: 130px;
   @extend %glass-card;
-  border-radius: 10px;
+  border-radius: tokens.$radius-md;
   color: white;
   font-family: "hufs-font-m";
   font-size: 17px;
@@ -51,7 +51,7 @@
 
 .show-notice-btn {
   @extend %glass-card;
-  border-radius: 10px;
+  border-radius: tokens.$radius-md;
   color: white;
   font-family: "hufs-font-m";
   font-size: 17px;
@@ -74,7 +74,7 @@
   right: -3px;
   width: 10px;
   height: 10px;
-  border-radius: 50%;
+  border-radius: tokens.$radius-full;
   background-color: #ff4d4f;
   border: 1.5px solid rgba(255, 255, 255, 0.95);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);

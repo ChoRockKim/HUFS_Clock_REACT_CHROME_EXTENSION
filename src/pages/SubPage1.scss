@@ -11,7 +11,7 @@
     top: 50%;
     transform: translateY(-50%);
     background-color: rgba(44, 34, 34, 0.3);
-    border-radius: 20px;
+    border-radius: tokens.$radius-xl;
     display: flex;
     flex-direction: row;
     overflow: visible;
@@ -66,7 +66,7 @@
     width: 50px;
     font-size: 16px;
     border: none;
-    border-radius: 10px;
+    border-radius: tokens.$radius-md;
     margin-left: 10px;
     cursor: pointer;
     position: absolute;
