@@ -52,13 +52,13 @@
     letter-spacing: 1.3px;
     border-radius: tokens.$radius-sm;
     border: none;
-    background-color: rgba(0, 0, 0, 0.3);
+    background-color: tokens.$surface-control;
     cursor: pointer;
     font-size: 15px;
 }
 
 #submit-btn:hover {
-    background-color: rgba(0, 0, 0, 0.6);
+    background-color: tokens.$surface-control-hover;
 }
 
 .github-img {

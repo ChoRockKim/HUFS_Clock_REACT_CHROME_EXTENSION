@@ -1,5 +1,5 @@
 @use '../../styles/tokens';
-@use '../../styles/glass' with ($bg: tokens.$glass-bg-black-35);
+@use '../../styles/glass' with ($bg: tokens.$surface-panel);
 
 .link-total-container {
   width: 400px;
@@ -44,7 +44,7 @@
   right: 0;
   width: 80%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.25);
+  background-color: tokens.$surface-panel;
   border-radius: tokens.$radius-lg 0 0 tokens.$radius-lg;
   padding: 15px;
   color: white;
@@ -90,12 +90,12 @@
   line-height: 1;
 
   &:hover {
-    color: rgba(255, 255, 255, 0.85);
-    background-color: rgba(255, 255, 255, 0.1);
+    color: tokens.$color-text-secondary;
+    background-color: tokens.$surface-hover-subtle;
   }
 
   &.pinned {
-    color: rgba(255, 255, 255, 0.9);
+    color: tokens.$color-white;
   }
 }
 
@@ -107,7 +107,7 @@
 
 .link-btn-box {
   box-shadow: none;
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: tokens.$surface-control;
   border-radius: tokens.$radius-md;
   width: 45%;
   height: 50px;
@@ -118,7 +118,7 @@
   cursor: pointer;
   transition: all 0.25s ease;
   box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.3),
+    0 2px 4px tokens.$color-shadow-base,
     0 4px 8px rgba(0, 0, 0, 0.2);
   font-size: 16px;
   z-index: tokens.$z-drawer;
@@ -126,7 +126,7 @@
 }
 
 .link-btn-box:hover:not(:has(.link-remove-btn:hover)) {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: tokens.$surface-hover-subtle;
   transform: translateY(-1px);
 }
 
@@ -140,7 +140,7 @@
 
 .custom-container {
   box-shadow: none;
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: tokens.$surface-control;
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
   border-radius: tokens.$radius-md;
@@ -166,7 +166,7 @@
     width: 100%;
     height: 30px;
     border-radius: tokens.$radius-sm;
-    background-color: rgba(0, 0, 0, 0.3);
+    background-color: tokens.$surface-control;
     color: white;
     border: none;
     margin-right: 10px;
@@ -186,7 +186,7 @@
   font-size: 14px;
   border-radius: tokens.$radius-sm;
   border: none;
-  background-color: rgba(0, 0, 0, 0.4);
+  background-color: tokens.$surface-control-strong;
   cursor: pointer;
   position: absolute;
   right: 70px;
@@ -194,7 +194,7 @@
 }
 
 .link-submit-btn:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: tokens.$surface-hover-subtle;
 }
 
 .custom-appear {
@@ -212,7 +212,7 @@
   font-size: 14px;
   border-radius: tokens.$radius-sm;
   border: none;
-  background-color: rgba(0, 0, 0, 0.4);
+  background-color: tokens.$surface-control-strong;
   cursor: pointer;
   position: absolute;
   right: 10px;
@@ -220,7 +220,7 @@
 }
 
 .link-quit-btn:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: tokens.$surface-hover-subtle;
 }
 
 .link-remove-btn {
@@ -236,5 +236,5 @@
   font-size: 10px;
 }
 .link-remove-btn:hover {
-  background-color: rgba(0, 0, 0, 0.8);
+  background-color: tokens.$surface-dropdown;
 }

@@ -10,7 +10,7 @@
     right: 0;
     top: 50%;
     transform: translateY(-50%);
-    background-color: rgba(44, 34, 34, 0.3);
+    background-color: tokens.$surface-panel;
     border-radius: tokens.$radius-xl;
     display: flex;
     flex-direction: row;
@@ -42,8 +42,8 @@
   border: none;
   cursor: pointer;
   color: white;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 1), 
-                0 4px 8px rgba(0, 0, 0, 1);
+  text-shadow: 0 2px 4px tokens.$color-shadow-strong, 
+                0 4px 8px tokens.$color-shadow-strong;
 }
 
 .visible-feedback {
@@ -59,7 +59,7 @@
 }
 
 .turn-on-search {
-    background-color: rgba(0, 0, 0, 0.4);
+    background-color: tokens.$surface-control-strong;
     color: white;
     font-family: 'hufs-font-m';
     height: 30px;
@@ -76,5 +76,5 @@
 }
 
 .turn-on-search:hover {
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: tokens.$surface-hover-subtle;
 }

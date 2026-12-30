@@ -79,7 +79,7 @@ $from-edge: 20px;
       margin: auto;
       height: 1px;
       width: 95%;    
-      border-bottom: 1px solid rgba(255,255,255,0.2);
+      border-bottom: 1px solid tokens.$border-divider;
     }
 
     .notice-table-date{
@@ -105,7 +105,7 @@ $from-edge: 20px;
 }
 
 .notice-table-row:hover td{
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: tokens.$surface-hover-subtle;
     transform: translateY(-1px);
     transition: all 0.5s ease;
 }
@@ -132,11 +132,11 @@ $from-edge: 20px;
 }
 
 .Notice-table-container::-webkit-scrollbar-track:hover ~ ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.3);
+    background: tokens.$surface-white-30;
 }
 
 .Notice-table-container::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.3);
+    background: tokens.$surface-white-30;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
