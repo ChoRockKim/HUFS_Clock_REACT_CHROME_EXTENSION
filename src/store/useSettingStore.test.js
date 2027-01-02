@@ -185,7 +185,7 @@ describe('useSettingStore 스토리지 안전성', () => {
     )
 
     // 동기화된 뒤 탭 A에서 다른 설정을 건드려도 탭 B의 변경을 지우지 않는다
-    tabA.getState().changeBg()
+    tabA.getState().setBgIndex(1)
     await sleep(100)
 
     const finalState = JSON.parse(disk[STORE_KEY]).state
@@ -194,7 +194,7 @@ describe('useSettingStore 스토리지 안전성', () => {
   })
 })
 
-describe('배경 순환 (bgIndex)', () => {
+describe('배경 선택 (bgIndex)', () => {
   it('isDarkMode만 있고 bgIndex가 없는 구버전 저장 데이터도 나머지 설정이 그대로 보존된다', async () => {
     const legacy = JSON.parse(makeSavedState())
     legacy.state.inCartCourse = [{ c_id: '123' }]
@@ -215,7 +215,7 @@ describe('배경 순환 (bgIndex)', () => {
     expect(s.customBookmarkCount).toBe(6)
 
     // 이후 저장돼도 사용자 데이터가 남아 있다
-    s.changeBg()
+    s.setBgIndex(1)
     await vi.waitFor(() => expect(JSON.parse(disk[STORE_KEY]).state.bgIndex).toBe(1), { timeout: 2000 })
     const saved = JSON.parse(disk[STORE_KEY])
     expect(saved.version).toBe(1)
@@ -224,8 +224,8 @@ describe('배경 순환 (bgIndex)', () => {
     expect(saved.state.inCartCourse).toEqual([{ c_id: '123' }])
   })
 
-  it('changeBg가 순환하고 마지막 다음은 0으로 돌아온다', async () => {
-    const { chrome } = createFakeChrome({ initial: { [STORE_KEY]: makeSavedState() } })
+  it('유효한 범위의 정수로 setBgIndex를 호출하면 저장된다', async () => {
+    const { chrome, disk } = createFakeChrome({ initial: { [STORE_KEY]: makeSavedState() } })
     vi.stubGlobal('chrome', chrome)
     const store = await loadStore()
     await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
@@ -235,17 +235,18 @@ describe('배경 순환 (bgIndex)', () => {
       const count = CAMPUS_DATA[campus].background.length
       expect(count).toBe(campus === 'GLOBAL' ? 6 : 5) // SEOUL: 낮·밤·눈·노을·밤2, GLOBAL: 낮·밤·눈·낮2·백년관·밤2
       store.setState({ selectedCampus: campus, bgIndex: 0 })
-      const seen = []
       for (let i = 0; i < count; i += 1) {
-        seen.push(store.getState().bgIndex)
-        store.getState().changeBg()
+        store.getState().setBgIndex(i)
+        expect(store.getState().bgIndex).toBe(i)
       }
-      expect(seen).toEqual(Array.from({ length: count }, (_, i) => i))
-      expect(store.getState().bgIndex).toBe(0)
+      await vi.waitFor(
+        () => expect(JSON.parse(disk[STORE_KEY]).state.bgIndex).toBe(count - 1),
+        { timeout: 2000 }
+      )
     }
   })
 
-  it('범위를 벗어나거나 숫자가 아닌 bgIndex는 보정된다', async () => {
+  it('U5. 범위 밖이나 정수가 아닌 값으로 setBgIndex를 호출하면 저장값이 그대로다', async () => {
     const { resolveBgIndex } = await import('../constants/campusConfig.js')
     expect(resolveBgIndex(0, 2)).toBe(0)
     expect(resolveBgIndex(1, 2)).toBe(1)
@@ -255,19 +256,31 @@ describe('배경 순환 (bgIndex)', () => {
       expect(resolveBgIndex(bad, 2)).toBe(0)
     }
 
-    const { chrome } = createFakeChrome({ initial: { [STORE_KEY]: makeSavedState() } })
+    const { chrome, disk } = createFakeChrome({ initial: { [STORE_KEY]: makeSavedState() } })
     vi.stubGlobal('chrome', chrome)
     const store = await loadStore()
     await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
-    store.setState({ selectedCampus: 'SEOUL', bgIndex: 'abc' })
-    store.getState().changeBg()
-    expect(store.getState().bgIndex).toBe(1)
-    store.setState({ bgIndex: 4 }) // 마지막 사진 → 처음
-    store.getState().changeBg()
-    expect(store.getState().bgIndex).toBe(0)
-    store.setState({ bgIndex: 99 }) // 범위 밖이어도 유효 범위 안으로 들어온다
-    store.getState().changeBg()
-    expect(store.getState().bgIndex).toBeLessThan(5) // SEOUL 5장
+
+    // Given: 서울 캠퍼스(5장), 현재 bgIndex는 2로 저장된 상태
+    store.getState().setCampus('SEOUL')
+    store.getState().setBgIndex(2)
+    await vi.waitFor(() => expect(JSON.parse(disk[STORE_KEY]).state.bgIndex).toBe(2), { timeout: 2000 })
+
+    // When: 범위 밖(-1, 5, 99) 또는 정수가 아닌 값으로 setBgIndex 호출
+    for (const invalid of [-1, 5, 99, 1.5, -0.5, '1', null, undefined, NaN, Infinity, -Infinity, {}]) {
+      store.getState().setBgIndex(invalid)
+      expect(store.getState().bgIndex).toBe(2)
+    }
+    await sleep(50)
+
+    // Then: 상태와 디스크 저장값이 그대로 2다
+    expect(store.getState().bgIndex).toBe(2)
+    expect(JSON.parse(disk[STORE_KEY]).state.bgIndex).toBe(2)
+
+    // 캠퍼스가 없는 상태(사진 0장)에서는 0도 무시한다
+    store.setState({ selectedCampus: null, bgIndex: 2 })
+    store.getState().setBgIndex(0)
+    expect(store.getState().bgIndex).toBe(2)
   })
 })
 

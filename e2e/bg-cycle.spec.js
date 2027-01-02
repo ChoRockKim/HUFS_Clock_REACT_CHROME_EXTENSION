@@ -129,6 +129,8 @@ async function currentBg(page) {
 }
 
 const bgButton = (page) => page.getByRole('button', { name: '배경변경' })
+const bgDialog = (page) => page.getByRole('dialog', { name: '배경 선택' })
+const defaultTile = (page, num) => bgDialog(page).getByRole('button', { name: `기본 사진 ${num}` })
 
 test.beforeAll(() => {
   if (!fs.existsSync(path.join(EXT_PATH, 'manifest.json'))) {
@@ -137,7 +139,7 @@ test.beforeAll(() => {
 })
 
 for (const { key, label, count: BG_COUNT, files } of CAMPUSES) {
-  test.describe(`배경 순환 — ${key}`, () => {
+  test.describe(`배경 선택 모달 — ${key}`, () => {
     let context
     let userDataDir
     let appUrl
@@ -153,7 +155,7 @@ for (const { key, label, count: BG_COUNT, files } of CAMPUSES) {
       if (userDataDir) fs.rmSync(userDataDir, { recursive: true, force: true })
     })
 
-    test('버튼을 누를 때마다 배경이 바뀌고 한 바퀴 돌아 처음으로 돌아온다', async () => {
+    test('모달에서 기본 사진을 고르면 배경이 바뀌고 모달은 열려 있다', async () => {
       const page = await context.newPage()
       await page.goto(appUrl)
       await page.getByRole('button', { name: label }).click()
@@ -164,9 +166,20 @@ for (const { key, label, count: BG_COUNT, files } of CAMPUSES) {
       expect(first).toContain('url(')
       const seen = [first]
 
+      await bgButton(page).click()
+      await expect(bgDialog(page)).toBeVisible()
+      await expect(bgButton(page)).toHaveAttribute('aria-expanded', 'true')
+      await expect(bgDialog(page).locator('.bg-tile')).toHaveCount(BG_COUNT)
+      await expect(bgDialog(page).locator('.bg-tile-delete')).toHaveCount(0)
+      await expect(bgDialog(page).getByRole('button', { name: '사진 올리기' })).toBeVisible()
+      await expect(defaultTile(page, 1)).toHaveAttribute('aria-pressed', 'true')
+
       for (let i = 1; i < BG_COUNT; i += 1) {
-        await bgButton(page).click()
+        await defaultTile(page, i + 1).click()
         await expect.poll(() => currentBg(page)).not.toBe(seen[i - 1])
+        await expect(bgDialog(page)).toBeVisible()
+        await expect(defaultTile(page, i + 1)).toHaveAttribute('aria-pressed', 'true')
+        await expect.poll(async () => (await readSettings(page))?.bgIndex).toBe(i)
         seen.push(await currentBg(page))
       }
       expect(new Set(seen).size).toBe(BG_COUNT) // 서로 다른 사진
@@ -175,9 +188,13 @@ for (const { key, label, count: BG_COUNT, files } of CAMPUSES) {
         if (name) expect(seen[i]).toContain(name)
       })
 
-      await bgButton(page).click() // 한 바퀴
+      await defaultTile(page, 1).click() // 첫 사진으로 복귀
       await expect.poll(() => currentBg(page)).toBe(first)
       await expect.poll(async () => (await readSettings(page))?.bgIndex).toBe(0)
+
+      await page.keyboard.press('Escape')
+      await expect(bgDialog(page)).toBeHidden()
+      await expect(bgButton(page)).toHaveAttribute('aria-expanded', 'false')
     })
 
     test('새로고침·새 탭을 열어도 선택한 배경이 유지된다', async () => {
@@ -186,6 +203,8 @@ for (const { key, label, count: BG_COUNT, files } of CAMPUSES) {
       await page.getByRole('button', { name: label }).click()
       const first = await currentBg(page)
       await bgButton(page).click()
+      await expect(bgDialog(page)).toBeVisible()
+      await defaultTile(page, 2).click()
       await expect.poll(() => currentBg(page)).not.toBe(first)
       const chosen = await currentBg(page)
       await expect.poll(async () => (await readSettings(page))?.bgIndex).toBe(1)
@@ -241,8 +260,10 @@ for (const { key, label, count: BG_COUNT, files } of CAMPUSES) {
       await expect(page.getByText('내북마크')).toBeVisible()
       expect(await currentBg(page)).toContain('url(')
 
-      // 배경을 한 번 바꿔 저장이 일어나게 한 뒤에도 데이터가 남아 있어야 한다
+      // 모달에서 배경을 바꿔 저장이 일어나게 한 뒤에도 데이터가 남아 있어야 한다
       await bgButton(page).click()
+      await expect(bgDialog(page)).toBeVisible()
+      await defaultTile(page, 2).click()
       await expect.poll(async () => (await readSettings(page))?.bgIndex).toBe(1)
       const saved = await readSettings(page)
       expect(saved.userName).toBe('구버전유저')

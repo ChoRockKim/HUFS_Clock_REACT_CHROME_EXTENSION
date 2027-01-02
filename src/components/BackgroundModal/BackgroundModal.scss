@@ -1,0 +1,183 @@
+@use '../../styles/tokens';
+@use '../../styles/glass' with ($bg: tokens.$surface-panel);
+
+.bg-modal {
+  @extend %glass-card;
+
+  &::after {
+    display: none;
+  }
+
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 710px;
+  padding: 20px;
+  z-index: tokens.$z-popup;
+  color: tokens.$color-white;
+  font-family: tokens.$font-family-base;
+  text-shadow: tokens.$text-shadow-basic;
+
+  button {
+    border: none;
+    padding: 0;
+    color: inherit;
+    font-family: inherit;
+    text-shadow: inherit;
+    cursor: pointer;
+  }
+}
+
+.bg-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 26px;
+  margin-bottom: 15px;
+  font-size: tokens.$font-size-20;
+}
+
+.bg-modal-close {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border-radius: tokens.$radius-sm;
+
+  i {
+    font-size: tokens.$font-size-14;
+  }
+
+  &:hover {
+    background: tokens.$surface-hover-subtle;
+  }
+
+  &:focus-visible {
+    outline: 2px solid tokens.$color-white;
+    outline-offset: 2px;
+  }
+}
+
+.bg-modal-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.bg-tile {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: tokens.$radius-md;
+  transition: all 0.25s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+
+  &:hover .bg-tile-delete,
+  &:focus-within .bg-tile-delete {
+    opacity: 1;
+  }
+}
+
+.bg-tile-select {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: tokens.$radius-md;
+  background-color: transparent;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px tokens.$border-modal;
+
+  &:focus-visible {
+    outline: 2px solid tokens.$color-white;
+    outline-offset: 2px;
+  }
+}
+
+.bg-tile.selected .bg-tile-select {
+  box-shadow: none;
+  outline: 3px solid tokens.$color-white;
+  outline-offset: 0;
+
+  &:focus-visible {
+    outline: 3px solid tokens.$color-white;
+    outline-offset: 3px;
+  }
+}
+
+.bg-tile-check {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: tokens.$radius-full;
+  background: tokens.$color-white;
+  color: tokens.$color-brand-navy;
+  display: grid;
+  place-items: center;
+  text-shadow: none;
+  pointer-events: none;
+
+  i {
+    font-size: tokens.$font-size-12;
+  }
+}
+
+.bg-tile-delete {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 24px;
+  height: 24px;
+  border-radius: tokens.$radius-full;
+  background: tokens.$surface-control-hover;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: 0.25s;
+
+  i {
+    font-size: tokens.$font-size-12;
+  }
+
+  &:hover {
+    background: tokens.$surface-dropdown;
+  }
+
+  &:focus-visible {
+    outline: 2px solid tokens.$color-white;
+    outline-offset: 2px;
+  }
+}
+
+.bg-tile-add {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: tokens.$radius-md;
+  background: tokens.$surface-control;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: tokens.$font-size-14;
+
+  i {
+    font-size: tokens.$font-size-20;
+  }
+
+  &:hover {
+    background: tokens.$surface-control-hover;
+  }
+
+  &:focus-visible {
+    outline: 2px solid tokens.$color-white;
+    outline-offset: 2px;
+  }
+}

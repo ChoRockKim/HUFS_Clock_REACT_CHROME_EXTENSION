@@ -294,11 +294,10 @@ const useSettingStore = create(
       toggleBookmarkPin: () => set((state) => ({ isBookmarkPinned: !state.isBookmarkPinned })),
       setNameCash : (nameKey) => set({ userName : nameKey}),
       setYearCash : (yearKey) => set({ enterYear : yearKey}),
-      changeBg: () => set((state) => {
+      setBgIndex: (index) => set((state) => {
         const count = getBackgrounds(state.selectedCampus).length;
-        if (count < 1) return state;
-        const current = Number.isInteger(state.bgIndex) ? state.bgIndex : 0;
-        return { bgIndex: (current + 1) % count };
+        if (!Number.isInteger(index) || index < 0 || index >= count) return state;
+        return { bgIndex: index };
       }),
       setLastSeenNoticeId: (id) => set({ lastSeenNoticeId: id }),
       increaseBookmark: () => set((state) => ({

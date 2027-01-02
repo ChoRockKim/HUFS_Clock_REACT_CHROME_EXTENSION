@@ -10,10 +10,12 @@ import IntroSelect from './pages/IntroSelect';
 import { CAMPUS_DATA, resolveBgIndex } from './constants/campusConfig';
 import SubPage1 from './pages/SubPage1';
 import track from './api/track';
+import BackgroundModal from './components/BackgroundModal/BackgroundModal';
 
 function App() {
 
-  const {selectedCampus, bgIndex, changeBg, resetCampus} = useSettingStore()
+  const {selectedCampus, bgIndex, setBgIndex, resetCampus} = useSettingStore()
+  const [bgModalOn, setBgModalOn] = useState(false)
   const sentOpenRef = useRef(false)
 
   // 로컬 스토리지에 저장된 레거시 데이터(객체)일 경우를 대비하여 campusKey를 안전하게 추출합니다.
@@ -42,7 +44,8 @@ function App() {
   }
 
   const backgrounds = currentConfig.background;
-  const bgImage = backgrounds[resolveBgIndex(bgIndex, backgrounds.length)];
+  const currentBgIndex = resolveBgIndex(bgIndex, backgrounds.length);
+  const bgImage = backgrounds[currentBgIndex];
 
   return (
     // 메인 배경 사진 설정
@@ -73,8 +76,28 @@ function App() {
     <SwiperSlide>
 
       <section className="main-page-section">      
-        <button className="bg-change-btn" onClick={()=>{changeBg(); track('bg_change')}}>배경변경</button>
+        <button
+          className="bg-change-btn"
+          aria-haspopup="dialog"
+          aria-expanded={bgModalOn}
+          onClick={() => setBgModalOn((on) => !on)}
+        >
+          배경변경
+        </button>
         <MainPage/>
+        {bgModalOn && (
+          <BackgroundModal
+            backgrounds={backgrounds}
+            currentIndex={currentBgIndex}
+            onSelect={(index) => {
+              if (index !== currentBgIndex) {
+                setBgIndex(index);
+                track('bg_change');
+              }
+            }}
+            onClose={() => setBgModalOn(false)}
+          />
+        )}
       </section>
     </SwiperSlide>
 
