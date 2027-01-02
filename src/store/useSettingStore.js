@@ -195,15 +195,29 @@ function sanitizeCustomBookmarkCount(raw) {
   return { fixed: true, value: initialState.customBookmarkCount };
 }
 
+export const MY_BG_PREFIX = 'my:';
+
+export function isMyBgValue(value) {
+  return (
+    typeof value === 'string' &&
+    value.startsWith(MY_BG_PREFIX) &&
+    value.slice(MY_BG_PREFIX.length).trim().length > 0
+  );
+}
+
+function isValidCampusBgValue(value) {
+  return (typeof value === 'number' && Number.isInteger(value) && value >= 0) || isMyBgValue(value);
+}
+
 function sanitizeBgByCampus(raw) {
   if (!isPlainObject(raw)) {
     return { fixed: true, value: {} };
   }
   const cleaned = {};
   let fixed = false;
-  for (const [campus, index] of Object.entries(raw)) {
-    if (typeof index === 'number' && Number.isInteger(index) && index >= 0) {
-      cleaned[campus] = index;
+  for (const [campus, value] of Object.entries(raw)) {
+    if (isValidCampusBgValue(value)) {
+      cleaned[campus] = value;
     } else {
       fixed = true;
     }
@@ -216,6 +230,9 @@ export function getCampusBgIndex(state, campusKey = state?.selectedCampus) {
     isPlainObject(state?.bgByCampus) && Object.prototype.hasOwnProperty.call(state.bgByCampus, campusKey)
       ? state.bgByCampus[campusKey]
       : undefined;
+  if (isMyBgValue(saved)) {
+    return 0;
+  }
   return resolveBgIndex(saved ?? state?.bgIndex, getBackgrounds(campusKey).length);
 }
 
@@ -334,6 +351,26 @@ const useSettingStore = create(
         if (!Number.isInteger(index) || index < 0 || index >= count) return state;
         const prev = isPlainObject(state.bgByCampus) ? state.bgByCampus : {};
         return { bgByCampus: { ...prev, [state.selectedCampus]: index } };
+      }),
+      setBgPhoto: (id) => set((state) => {
+        if (typeof id !== 'string' || id.trim().length === 0) return state;
+        if (getBackgrounds(state.selectedCampus).length < 1) return state;
+        const prev = isPlainObject(state.bgByCampus) ? state.bgByCampus : {};
+        return { bgByCampus: { ...prev, [state.selectedCampus]: `${MY_BG_PREFIX}${id}` } };
+      }),
+      clearBgPhoto: (id) => set((state) => {
+        if (typeof id !== 'string' || id.trim().length === 0) return state;
+        if (!isPlainObject(state.bgByCampus)) return state;
+        const target = `${MY_BG_PREFIX}${id}`;
+        let changed = false;
+        const next = { ...state.bgByCampus };
+        for (const [campus, value] of Object.entries(state.bgByCampus)) {
+          if (value === target) {
+            next[campus] = 0;
+            changed = true;
+          }
+        }
+        return changed ? { bgByCampus: next } : state;
       }),
       setLastSeenNoticeId: (id) => set({ lastSeenNoticeId: id }),
       increaseBookmark: () => set((state) => ({

@@ -464,6 +464,82 @@ describe('배경 선택 (bgByCampus / bgIndex)', () => {
     expect(getCampusBgIndex(tab2.getState(), 'SEOUL')).toBe(3)
     expect(getCampusBgIndex(tab2.getState(), 'GLOBAL')).toBe(5)
   })
+
+  it('P7. 서울과 글로벌이 같은 내 사진을 쓸 때 지우면 두 칸 모두 0이 되고 다른 사진을 쓰는 칸은 그대로다', async () => {
+    // Given: 서울과 글로벌이 같은 내 사진('photo-1')을 쓰고, 다른 칸은 다른 사진('photo-2')과 기본 사진(3)을 쓴다
+    const { chrome, disk } = createFakeChrome({ initial: { [STORE_KEY]: makeSavedState() } })
+    vi.stubGlobal('chrome', chrome)
+    const { default: store, getCampusBgIndex } = await loadStoreModule()
+    await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+    store.setState({ bgIndex: 4 })
+    store.getState().setCampus('SEOUL')
+    store.getState().setBgPhoto('photo-1')
+    store.getState().setCampus('GLOBAL')
+    store.getState().setBgPhoto('photo-1')
+    store.setState((s) => ({
+      bgByCampus: { ...s.bgByCampus, OTHER_MY: 'my:photo-2', OTHER_DEFAULT: 3 },
+    }))
+
+    // 내 사진일 때 getCampusBgIndex는 기존 bgIndex(4)가 아니라 대체 배경 0을 돌려준다
+    expect(getCampusBgIndex(store.getState(), 'SEOUL')).toBe(0)
+    expect(getCampusBgIndex(store.getState(), 'GLOBAL')).toBe(0)
+
+    // When: 'photo-1'을 지운다
+    store.getState().clearBgPhoto('photo-1')
+    await vi.waitFor(
+      () => expect(JSON.parse(disk[STORE_KEY]).state.bgByCampus?.SEOUL).toBe(0),
+      { timeout: 2000 }
+    )
+
+    // Then: 서울과 글로벌은 0이 되고 다른 사진을 쓰던 칸은 그대로다
+    expect(store.getState().bgByCampus).toEqual({
+      SEOUL: 0,
+      GLOBAL: 0,
+      OTHER_MY: 'my:photo-2',
+      OTHER_DEFAULT: 3,
+    })
+  })
+
+  it('P8. bgByCampus에 my:<id>, 그냥 글, 숫자가 섞여 있으면 복원 시 my:<id>와 숫자만 남는다', async () => {
+    // Given: bgByCampus에 정상 'my:<id>', 숫자, 잘못된 문자열('그냥 글', 'my:'), 음수가 섞여 있다
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { chrome } = createFakeChrome({
+      initial: {
+        [STORE_KEY]: JSON.stringify({
+          state: {
+            selectedCampus: 'SEOUL',
+            bgIndex: 3,
+            bgByCampus: {
+              SEOUL: 'my:550e8400-e29b-41d4-a716-446655440000',
+              GLOBAL: 2,
+              PLAIN_TEXT: '그냥 글',
+              EMPTY_MY: 'my:',
+              NEGATIVE: -1,
+            },
+          },
+          version: 1,
+        }),
+      },
+    })
+    vi.stubGlobal('chrome', chrome)
+
+    // When: 복원한다
+    const { default: store, getCampusBgIndex } = await loadStoreModule()
+    await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+    // Then: 'my:<id>'와 0 이상 정수만 남고 잘못된 문자열·음수는 버려진다
+    expect(store.getState().bgByCampus).toEqual({
+      SEOUL: 'my:550e8400-e29b-41d4-a716-446655440000',
+      GLOBAL: 2,
+    })
+    // 'my:' 값이면 getCampusBgIndex는 기존 bgIndex(3)가 아닌 0을 돌려준다
+    expect(getCampusBgIndex(store.getState(), 'SEOUL')).toBe(0)
+    expect(getCampusBgIndex(store.getState(), 'GLOBAL')).toBe(2)
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    expect(warnSpy.mock.calls[0][0]).toContain('bgByCampus')
+    warnSpy.mockRestore()
+  })
 })
 
 describe('M1. 2026년 7월 이전 버전을 쓰던 학생 (버전 0 저장본)', () => {
