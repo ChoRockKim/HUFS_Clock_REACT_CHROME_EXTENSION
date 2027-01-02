@@ -149,6 +149,7 @@ async function launchMockedExtension({
   async function seedStorage(settingsObj) {
     const page = await openNewTab()
     await page.waitForSelector('.intro-container, .show-notice-btn', { timeout: 15000 })
+    await page.waitForTimeout(200)
     await page.evaluate(
       async ({ key, val }) => {
         localStorage.clear()
@@ -156,6 +157,7 @@ async function launchMockedExtension({
       },
       { key: STORAGE_KEY, val: settingsObj },
     )
+    await page.waitForTimeout(100)
     await page.close()
   }
 
@@ -365,14 +367,23 @@ test.describe('개발자 공지 버튼으로 닫기 (N1~N6)', () => {
         await expect(toast, `${w}x${h} 열림`).toBeVisible()
         await page.waitForTimeout(400)
 
-        const overlap = await page.evaluate(() => {
+        const layout = await page.evaluate(() => {
           const t = document.querySelector('.glass-toast.app-notice-toast').getBoundingClientRect()
           const b = document.querySelector('.show-notice-btn').getBoundingClientRect()
           const ow = Math.min(t.right, b.right) - Math.max(t.left, b.left)
           const oh = Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top)
-          return ow > 0.5 && oh > 0.5
+          return {
+            overlap: ow > 0.5 && oh > 0.5,
+            vw: window.innerWidth,
+            vh: window.innerHeight,
+            t: { l: Math.round(t.left), r: Math.round(t.right), top: Math.round(t.top), bot: Math.round(t.bottom) },
+            b: { l: Math.round(b.left), r: Math.round(b.right), top: Math.round(b.top), bot: Math.round(b.bottom) },
+          }
         })
-        expect(overlap, `${w}x${h} 토스트가 버튼을 덮지 않음`).toBe(false)
+        expect(
+          layout.overlap,
+          `${w}x${h} 토스트가 버튼을 덮지 않음 (${JSON.stringify(layout)})`,
+        ).toBe(false)
 
         // force 없이 실제 마우스 히트 테스트를 거쳐 클릭해 닫는다
         await btn.click()
