@@ -71,6 +71,7 @@ API 문서(OpenAPI 3.1) 최신본 주소는 `https://raw.githubusercontent.com/C
 - 백엔드: `Hufs_Clock_API/app_notices.json`에 공지 배열 직접 편집 → `GET /api/app-notices`로 제공
 - 프론트: `src/hooks/useAppNotice.js` — `hasHydrated`가 true이고 `latest.id > (lastSeenNoticeId ?? 0)`이면 `hasUnread`가 `true`가 되어 `MainPage.jsx`의 "개발자 공지" 버튼 우상단에 빨간 배지를 표시한다. 새 탭을 열 때 자동 팝업이나 자동 읽음 처리는 하지 않는다.
 - "개발자 공지" 버튼을 누르면 SweetAlert2 글래스모피즘 토스트로 최신 공지를 표시하고, 복원 완료 상태이면서 안 읽은 공지일 때만 `lastSeenNoticeId`를 최신 id로 저장한다. 공지가 없거나 불러오지 못한 경우 안내 토스트만 띄우고 읽음 처리하지 않는다.
+- 공지 토스트(`.app-notice-toast`, 닫힘 애니메이션 중 제외)가 떠 있을 때 "개발자 공지" 버튼을 다시 누르면 `Swal.close()`로 닫히며, `dev_notice_open` 통계와 읽음 처리는 열 때만 수행한다.
 
 ### 사용 통계 (GA4) — `src/api/track.js`
 - `track(name, params)` → `POST https://hufs-clock-api.vercel.app/api/track` → 서버가 GA4 Measurement Protocol로 전달. `api_secret`은 Vercel 환경변수(`GA_MEASUREMENT_ID`, `GA_API_SECRET`)에만 있다.
