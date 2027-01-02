@@ -416,38 +416,65 @@ test.describe('작은 창 보정 (S1~S15 대표 크기)', () => {
     await page.close()
   })
 
-  test('S5: 1365px 이하에서 개발자 공지 토스트가 오른쪽 위 버튼을 덮지 않는다', async () => {
+  test('S5: 900~1365px(높이 600/700/900)에서 개발자 공지 토스트가 시계, 공지 카드, 오른쪽 위 버튼과 겹치지 않고 창 안에 있다', async () => {
     await session.seedStorage(makeSettings('SEOUL'))
     const page = await session.openNewTab()
     await page.waitForSelector('.notice-table-row')
+    await page.setViewportSize({ width: 900, height: 600 })
+    await page.waitForTimeout(200)
+    await page.locator('.show-notice-btn').click()
+    await page.waitForSelector('.glass-toast')
+    await page.waitForTimeout(450)
 
-    for (const [w, h] of [
-      [900, 700],
-      [1365, 720],
-    ]) {
-      await page.setViewportSize({ width: w, height: h })
-      await page.waitForTimeout(250)
-      await page.locator('.show-notice-btn').click()
-      await page.waitForSelector('.glass-toast')
-      await page.waitForTimeout(450)
+    for (const w of [900, 1024, 1280, 1365]) {
+      for (const h of [600, 700, 900]) {
+        await page.setViewportSize({ width: w, height: h })
+        await page.waitForTimeout(150)
 
-      const overlap = await page.evaluate(() => {
-        const toast = document.querySelector('.glass-toast').getBoundingClientRect()
-        const btns = ['.show-notice-wrap', '.show-meal-btn', '.bg-change-btn'].map((sel) => {
-          const r = document.querySelector(sel).getBoundingClientRect()
-          const ow = Math.min(toast.right, r.right) - Math.max(toast.left, r.left)
-          const oh = Math.min(toast.bottom, r.bottom) - Math.max(toast.top, r.top)
-          return { sel, toastTop: Math.round(toast.top), btnBottom: Math.round(r.bottom), overlap: ow > 0 && oh > 0 }
+        const metrics = await page.evaluate(() => {
+          const slide = document.querySelectorAll('.swiper-slide')[0]
+          const toast = document.querySelector('.glass-toast').getBoundingClientRect()
+          const targets = [
+            '.current-time-container',
+            '.Notice-table-container',
+            '.show-notice-wrap',
+            '.show-meal-btn',
+            '.bg-change-btn',
+          ].map((sel) => {
+            const r = slide.querySelector(sel).getBoundingClientRect()
+            const ow = Math.min(toast.right, r.right) - Math.max(toast.left, r.left)
+            const oh = Math.min(toast.bottom, r.bottom) - Math.max(toast.top, r.top)
+            return {
+              sel,
+              overlap: ow > 0.5 && oh > 0.5,
+              ow: Number(ow.toFixed(1)),
+              oh: Number(oh.toFixed(1)),
+            }
+          })
+          return {
+            vw: window.innerWidth,
+            vh: window.innerHeight,
+            toast: {
+              left: Number(toast.left.toFixed(1)),
+              top: Number(toast.top.toFixed(1)),
+              right: Number(toast.right.toFixed(1)),
+              bottom: Number(toast.bottom.toFixed(1)),
+            },
+            targets,
+          }
         })
-        return btns
-      })
 
-      for (const item of overlap) {
-        expect(item.overlap, `${w}x${h} 토스트와 ${item.sel} 겹침`).toBe(false)
+        expect(metrics.toast.left, `${w}x${h} 토스트 좌측 창 안`).toBeGreaterThanOrEqual(0)
+        expect(metrics.toast.top, `${w}x${h} 토스트 상단 창 안`).toBeGreaterThanOrEqual(0)
+        expect(metrics.toast.right, `${w}x${h} 토스트 우측 창 안`).toBeLessThanOrEqual(metrics.vw)
+        expect(metrics.toast.bottom, `${w}x${h} 토스트 하단 창 안`).toBeLessThanOrEqual(metrics.vh)
+
+        for (const item of metrics.targets) {
+          expect(item.overlap, `${w}x${h} 토스트와 ${item.sel} 겹침 (${item.ow}x${item.oh})`).toBe(false)
+        }
       }
-      await page.locator('.swal2-close').click().catch(() => {})
-      await page.waitForTimeout(300)
     }
+    await page.locator('.swal2-close').click().catch(() => {})
     await page.close()
   })
 
