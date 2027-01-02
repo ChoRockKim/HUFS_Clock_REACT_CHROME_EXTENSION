@@ -2,7 +2,7 @@ import { test, expect, chromium } from '@playwright/test'
 import path from 'node:path'
 import os from 'node:os'
 import fs from 'node:fs'
-import crypto from 'node:crypto'
+import { env } from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -10,42 +10,101 @@ const EXT_PATH = path.resolve(__dirname, '../dist')
 const STORAGE_KEY = 'hufs-clock-settings'
 const CAMPUSES = [
   // count는 campusConfig.js의 캠퍼스별 배경 수, files는 순서대로 빌드 산출물 URL에 포함되는 원본 파일명 조각
-  { key: 'SEOUL', label: '서울캠퍼스', count: 4, files: [null, null, 'seoul_snow', 'seoul_sunset'] },
-  { key: 'GLOBAL', label: '글로벌캠퍼스', count: 5, files: [null, null, 'global_snow', 'global_day2', 'global_centennial'] },
+  { key: 'SEOUL', label: '서울캠퍼스', count: 5, files: [null, null, 'seoul_snow', 'seoul_sunset', 'seoul_night2'] },
+  { key: 'GLOBAL', label: '글로벌캠퍼스', count: 6, files: [null, null, 'global_snow', 'global_day2', 'global_centennial', 'global_night2'] },
 ]
 
-function computeExtensionId(absPath) {
-  const hash = crypto.createHash('sha256').update(absPath).digest('hex')
-  return hash
-    .slice(0, 32)
-    .split('')
-    .map((c) => String.fromCharCode(97 + parseInt(c, 16)))
-    .join('')
+const MOCK_SCHOOL_DATA = {
+  timestamp: '2026-05-12T05:00:00',
+  schedule: {
+    first_start: '03.03',
+    first_end: '06.19',
+    second_start: '09.01',
+    second_end: '12.20',
+  },
+  meals: [],
+  notices: [],
 }
 
-async function resolveExtensionId(context) {
-  const page = await context.newPage()
-  try {
-    await page.goto('chrome://extensions-internals')
-    const text = await page.evaluate(() => document.body.innerText)
-    const found = JSON.parse(text).find((e) => e?.id)
-    if (found?.id) return found.id
-  } catch {
-    // 아래 폴백 사용
-  } finally {
-    await page.close()
+const MOCK_LIBRARY = { data: { list: [] } }
+const MOCK_WEATHER = {
+  forecastTime: '2026-05-12 14:00',
+  data: { temp: 22, sky: 1, rainType: 0, tmx: 25, tmn: 14, humidity: 45 },
+}
+
+function resolveChromiumExecutable() {
+  if (env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH && fs.existsSync(env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH)) {
+    return env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
   }
-  return computeExtensionId(EXT_PATH)
+  const mac1148 = path.join(
+    os.homedir(),
+    'Library/Caches/ms-playwright/chromium-1148/chrome-mac/Chromium.app/Contents/MacOS/Chromium',
+  )
+  if (fs.existsSync(mac1148)) {
+    return mac1148
+  }
+  const defaultExec = chromium.executablePath()
+  if (defaultExec && fs.existsSync(defaultExec)) {
+    return defaultExec
+  }
+  return undefined
 }
 
 async function launchWithExtension() {
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hufs-clock-e2e-bg-'))
+  const executablePath = resolveChromiumExecutable()
   const context = await chromium.launchPersistentContext(userDataDir, {
-    channel: 'chromium',
-    args: [`--disable-extensions-except=${EXT_PATH}`, `--load-extension=${EXT_PATH}`],
+    ...(executablePath ? { executablePath, headless: false } : { channel: 'chromium' }),
+    viewport: { width: 1280, height: 800 },
+    args: [
+      ...(executablePath ? ['--headless=new', '--disable-gpu'] : []),
+      `--disable-extensions-except=${EXT_PATH}`,
+      `--load-extension=${EXT_PATH}`,
+      '--host-resolver-rules=MAP hufs-clock-api.vercel.app ~NOTFOUND,MAP lib.hufs.ac.kr ~NOTFOUND,MAP formspree.io ~NOTFOUND',
+      '--no-first-run',
+      '--no-default-browser-check',
+    ],
   })
-  const extensionId = await resolveExtensionId(context)
-  return { context, userDataDir, appUrl: `chrome-extension://${extensionId}/index.html` }
+
+  const networkAudit = { realApiRequests: 0 }
+
+  // 페이지를 열기 전에 서버 요청을 가로채고 /api/track은 abort한다
+  await context.route('https://hufs-clock-api.vercel.app/**', async (route) => {
+    const pathname = new URL(route.request().url()).pathname
+    if (pathname === '/api/track') {
+      return route.abort('blockedbyclient')
+    }
+    let body = {}
+    if (pathname === '/api/app-notices') {
+      body = []
+    } else if (pathname === '/api/data' || pathname === '/api/global/data') {
+      body = MOCK_SCHOOL_DATA
+    } else if (pathname === '/api/library') {
+      body = MOCK_LIBRARY
+    } else if (pathname === '/api/weather') {
+      body = MOCK_WEATHER
+    } else {
+      return route.abort('failed')
+    }
+    return route.fulfill({
+      status: 200,
+      headers: { 'x-qa-mock': '1' },
+      contentType: 'application/json; charset=utf-8',
+      body: JSON.stringify(body),
+    })
+  })
+  await context.route('https://lib.hufs.ac.kr/**', (route) => route.abort('failed'))
+  await context.route('https://formspree.io/**', (route) => route.abort('failed'))
+
+  context.on('page', (page) => {
+    page.on('response', (res) => {
+      if (res.url().startsWith('https://hufs-clock-api.vercel.app/') && res.headers()['x-qa-mock'] !== '1') {
+        networkAudit.realApiRequests += 1
+      }
+    })
+  })
+
+  return { context, userDataDir, appUrl: 'chrome://newtab', networkAudit }
 }
 
 function readSettings(page) {
@@ -82,12 +141,14 @@ for (const { key, label, count: BG_COUNT, files } of CAMPUSES) {
     let context
     let userDataDir
     let appUrl
+    let networkAudit
 
     test.beforeEach(async () => {
-      ;({ context, userDataDir, appUrl } = await launchWithExtension())
+      ;({ context, userDataDir, appUrl, networkAudit } = await launchWithExtension())
     })
 
     test.afterEach(async () => {
+      expect(networkAudit.realApiRequests).toBe(0)
       await context?.close()
       if (userDataDir) fs.rmSync(userDataDir, { recursive: true, force: true })
     })
