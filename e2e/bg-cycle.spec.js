@@ -226,10 +226,13 @@ for (const { key, label, count: BG_COUNT, files } of CAMPUSES) {
       // 구버전 데이터를 미리 넣어 두고, 그 페이지를 닫은 뒤 새로 연다
       const seeder = await context.newPage()
       await seeder.goto(appUrl)
+      await seeder.waitForSelector('.intro-container, .bg-change-btn')
+      await seeder.waitForTimeout(200)
       await seeder.evaluate(
         ([k, v]) => chrome.storage.local.set({ [k]: v }),
         [STORAGE_KEY, JSON.stringify(legacy)],
       )
+      await seeder.waitForTimeout(100)
       await seeder.close()
 
       const page = await context.newPage()
