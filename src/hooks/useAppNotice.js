@@ -2,6 +2,19 @@ import Swal from 'sweetalert2';
 import useAppNotices from '../api/appNotices';
 import useSettingStore from '../store/useSettingStore';
 
+export const APP_NOTICE_TOAST_CLASS = 'app-notice-toast';
+const HIDE_TOAST_CLASS = 'glass-toast-hide';
+
+function isAppNoticeToastOpen() {
+  if (!Swal.isVisible()) return false;
+  const popup = Swal.getPopup();
+  return Boolean(
+    popup &&
+      popup.classList.contains(APP_NOTICE_TOAST_CLASS) &&
+      !popup.classList.contains(HIDE_TOAST_CLASS),
+  );
+}
+
 function fireNoticeToast(message) {
   Swal.fire({
     toast: true,
@@ -12,11 +25,11 @@ function fireNoticeToast(message) {
     timer: 60000,
     timerProgressBar: true,
     customClass: {
-      popup: 'glass-toast',
+      popup: `glass-toast ${APP_NOTICE_TOAST_CLASS}`,
       title: 'glass-toast-title',
     },
     showClass: { popup: 'glass-toast-show' },
-    hideClass: { popup: 'glass-toast-hide' },
+    hideClass: { popup: HIDE_TOAST_CLASS },
   });
 }
 
@@ -37,10 +50,16 @@ export default function useAppNotice() {
 
   const hasUnread = hasUnreadNotice(notices, lastSeenNoticeId, hasHydrated);
 
-  const showLatestNotice = () => {
+  // 토스트가 이미 열려 있으면 닫고(false), 아니면 열어서(true) 호출 측이 열림 통계만 보내게 한다
+  const toggleLatestNotice = () => {
+    if (isAppNoticeToastOpen()) {
+      Swal.close();
+      return false;
+    }
+
     if (!Array.isArray(notices) || notices.length === 0) {
       fireNoticeToast('등록된 공지사항이 없습니다.');
-      return;
+      return true;
     }
 
     const latest = notices[0];
@@ -55,7 +74,8 @@ export default function useAppNotice() {
     if (hasUnreadNotice(notices, currentLastSeenId, currentHasHydrated)) {
       setLastSeenNoticeId(latest.id);
     }
+    return true;
   };
 
-  return { hasUnread, showLatestNotice };
+  return { hasUnread, toggleLatestNotice };
 }

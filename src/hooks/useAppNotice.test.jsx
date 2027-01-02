@@ -13,9 +13,24 @@ vi.mock('axios', () => ({
   },
 }))
 
+let mockSwalPopup = null
+
 vi.mock('sweetalert2', () => ({
   default: {
-    fire: vi.fn(),
+    fire: vi.fn((options = {}) => {
+      const popup = document.createElement('div')
+      const popupClass = options.customClass?.popup ?? ''
+      popup.className = Array.isArray(popupClass) ? popupClass.join(' ') : popupClass
+      mockSwalPopup = popup
+      return Promise.resolve({ isDismissed: true })
+    }),
+    isVisible: vi.fn(() => Boolean(mockSwalPopup)),
+    getPopup: vi.fn(() => mockSwalPopup),
+    close: vi.fn(() => {
+      if (mockSwalPopup) {
+        mockSwalPopup.classList.add('glass-toast-hide')
+      }
+    }),
   },
 }))
 
@@ -85,6 +100,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mockSwalPopup = null
   localStorage.clear()
   useSettingStore.setState({
     selectedCampus: 'SEOUL',
@@ -137,7 +153,7 @@ describe('N2. 새 공지를 읽는 학생', () => {
         position: 'top',
         title: '📢 새 공지입니다',
         customClass: {
-          popup: 'glass-toast',
+          popup: 'glass-toast app-notice-toast',
           title: 'glass-toast-title',
         },
       }),
@@ -393,5 +409,144 @@ describe('N8. 탭을 여러 개 연 학생', () => {
     // Then: 이 탭의 원도 즉시 사라진다
     expect(getUnreadBadge(container)).not.toBeInTheDocument()
     expect(getNoticeButton(container)).not.toHaveAttribute('aria-label')
+  })
+})
+
+describe('공지 버튼 토글 닫기 (N1~N5)', () => {
+  const countDevNoticeTrack = () =>
+    track.mock.calls.filter(([name]) => name === 'dev_notice_open').length
+
+  it('N1·N2: 공지가 열려 있을 때 다시 누르면 닫히고 통계·읽음은 늘지 않으며, 한 번 더 누르면 다시 열린다', async () => {
+    useSettingStore.setState({ lastSeenNoticeId: 5, hasHydrated: true })
+    axios.get.mockResolvedValueOnce({ data: sampleNotices })
+    const { container } = renderNewTab()
+
+    await waitFor(() => {
+      expect(getUnreadBadge(container)).toBeInTheDocument()
+    })
+
+    // 1) 열기: 토스트 표시, 배지 제거, 통계 1회
+    fireEvent.click(getNoticeButton(container))
+    expect(Swal.fire).toHaveBeenCalledTimes(1)
+    expect(Swal.close).not.toHaveBeenCalled()
+    expect(countDevNoticeTrack()).toBe(1)
+    expect(getUnreadBadge(container)).not.toBeInTheDocument()
+    expect(useSettingStore.getState().lastSeenNoticeId).toBe(7)
+
+    // 2) 열린 상태에서 다시 누르기: 닫히고 통계는 늘지 않는다
+    fireEvent.click(getNoticeButton(container))
+    expect(Swal.close).toHaveBeenCalledTimes(1)
+    expect(Swal.fire).toHaveBeenCalledTimes(1)
+    expect(countDevNoticeTrack()).toBe(1)
+
+    // 3) 닫힘 애니메이션이 끝난 뒤 다시 누르기: 새로 열리고 통계가 2회가 된다
+    mockSwalPopup = null
+    fireEvent.click(getNoticeButton(container))
+    expect(Swal.fire).toHaveBeenCalledTimes(2)
+    expect(countDevNoticeTrack()).toBe(2)
+  })
+
+  it('닫힘 애니메이션 중(glass-toast-hide)에 다시 누르면 새로 열린다', async () => {
+    useSettingStore.setState({ lastSeenNoticeId: 7, hasHydrated: true })
+    axios.get.mockResolvedValueOnce({ data: sampleNotices })
+    const { container } = renderNewTab()
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(1))
+    await flushQueries()
+
+    // 열기 -> 닫기 시작 (mockSwalPopup에 glass-toast-hide 추가, DOM에는 아직 남아 isVisible() === true)
+    fireEvent.click(getNoticeButton(container))
+    fireEvent.click(getNoticeButton(container))
+    expect(Swal.close).toHaveBeenCalledTimes(1)
+    expect(Swal.isVisible()).toBe(true)
+
+    // 닫히는 도중에 다시 누르면 즉시 새로 열린다
+    fireEvent.click(getNoticeButton(container))
+    expect(Swal.fire).toHaveBeenCalledTimes(2)
+    expect(countDevNoticeTrack()).toBe(2)
+  })
+
+  it('등록된 공지사항이 없을 때의 안내 토스트도 같은 방식으로 닫히고 통계가 늘지 않는다', async () => {
+    useSettingStore.setState({ lastSeenNoticeId: 5, hasHydrated: true })
+    axios.get.mockResolvedValueOnce({ data: [] })
+    const { container } = renderNewTab()
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(1))
+    await flushQueries()
+
+    fireEvent.click(getNoticeButton(container))
+    expect(Swal.fire).toHaveBeenCalledTimes(1)
+    expect(Swal.fire).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: '📢 등록된 공지사항이 없습니다.',
+        customClass: {
+          popup: 'glass-toast app-notice-toast',
+          title: 'glass-toast-title',
+        },
+      }),
+    )
+    expect(countDevNoticeTrack()).toBe(1)
+
+    fireEvent.click(getNoticeButton(container))
+    expect(Swal.close).toHaveBeenCalledTimes(1)
+    expect(Swal.fire).toHaveBeenCalledTimes(1)
+    expect(countDevNoticeTrack()).toBe(1)
+    expect(useSettingStore.getState().lastSeenNoticeId).toBe(5)
+  })
+
+  it('N3: X 버튼이나 타이머로 닫힌 뒤에는 한 번만 눌러도 바로 열린다', async () => {
+    useSettingStore.setState({ lastSeenNoticeId: 7, hasHydrated: true })
+    axios.get.mockResolvedValueOnce({ data: sampleNotices })
+    const { container } = renderNewTab()
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(1))
+    await flushQueries()
+
+    fireEvent.click(getNoticeButton(container))
+    expect(Swal.fire).toHaveBeenCalledTimes(1)
+
+    // 외부(X 버튼 또는 60초 타이머)에 의해 토스트가 닫힌 상태
+    mockSwalPopup = null
+
+    fireEvent.click(getNoticeButton(container))
+    expect(Swal.close).not.toHaveBeenCalled()
+    expect(Swal.fire).toHaveBeenCalledTimes(2)
+    expect(countDevNoticeTrack()).toBe(2)
+  })
+
+  it('N4: 북마크·설정 등 다른 토스트가 떠 있을 때 누르면 닫지 않고 공지를 연다', async () => {
+    useSettingStore.setState({ lastSeenNoticeId: 7, hasHydrated: true })
+    axios.get.mockResolvedValueOnce({ data: sampleNotices })
+    const { container } = renderNewTab()
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(1))
+    await flushQueries()
+
+    // 다른 토스트(app-notice-toast 클래스 없음)가 떠 있는 상태
+    const otherToast = document.createElement('div')
+    otherToast.className = 'swal2-popup glass-toast'
+    mockSwalPopup = otherToast
+
+    fireEvent.click(getNoticeButton(container))
+    expect(Swal.close).not.toHaveBeenCalled()
+    expect(Swal.fire).toHaveBeenCalledTimes(1)
+    expect(Swal.fire).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: '📢 새 공지입니다',
+      }),
+    )
+    expect(countDevNoticeTrack()).toBe(1)
+  })
+
+  it('N5: 빠르게 여러 번 눌러도 열림·닫힘이 어긋나지 않고 열릴 때만 통계를 보낸다', async () => {
+    useSettingStore.setState({ lastSeenNoticeId: 7, hasHydrated: true })
+    axios.get.mockResolvedValueOnce({ data: sampleNotices })
+    const { container } = renderNewTab()
+    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(1))
+    await flushQueries()
+
+    // 1: 열기, 2: 닫기, 3: 닫히는 중 열기, 4: 닫기, 5: 닫히는 중 열기
+    for (let i = 0; i < 5; i += 1) {
+      fireEvent.click(getNoticeButton(container))
+    }
+    expect(Swal.fire).toHaveBeenCalledTimes(3)
+    expect(Swal.close).toHaveBeenCalledTimes(2)
+    expect(countDevNoticeTrack()).toBe(3)
   })
 })

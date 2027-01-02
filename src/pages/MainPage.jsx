@@ -13,7 +13,7 @@ import track from "../api/track";
 function MainPage() {
   let [mealOn, setMealOn] = useState(false);
   let [settingOn, setSettingOn] = useState(false);
-  const { hasUnread, showLatestNotice } = useAppNotice();
+  const { hasUnread, toggleLatestNotice } = useAppNotice();
 
   return (
     <div id="main-page-root">
@@ -25,8 +25,7 @@ function MainPage() {
       <div className="show-notice-wrap">
         <button
           onClick={() => {
-            showLatestNotice();
-            track('dev_notice_open');
+            if (toggleLatestNotice()) track('dev_notice_open');
           }}
           className="show-notice-btn"
           aria-label={hasUnread ? "개발자 공지, 새 공지 있음" : undefined}
