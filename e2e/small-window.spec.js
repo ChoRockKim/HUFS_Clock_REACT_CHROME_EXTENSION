@@ -235,7 +235,7 @@ test.beforeAll(() => {
   }
 })
 
-test.describe('작은 창 보정 (S1~S14 대표 크기)', () => {
+test.describe('작은 창 보정 (S1~S15 대표 크기)', () => {
   let session
 
   test.beforeEach(async () => {
@@ -496,6 +496,7 @@ test.describe('작은 창 보정 (S1~S14 대표 크기)', () => {
       scrollHeight: document.documentElement.scrollHeight,
       clientHeight: document.documentElement.clientHeight,
       titleLeft: document.querySelector('.main-title').getBoundingClientRect().left,
+      logoLeft: document.querySelector('.logo-image').getBoundingClientRect().left,
     }))
     await introPage.evaluate(() => window.scrollTo(9999, 0))
     await introPage.waitForTimeout(150)
@@ -507,6 +508,7 @@ test.describe('작은 창 보정 (S1~S14 대표 크기)', () => {
         scrollHeight: document.documentElement.scrollHeight,
         clientHeight: document.documentElement.clientHeight,
         titleLeft: document.querySelector('.main-title').getBoundingClientRect().left,
+        logoLeft: document.querySelector('.logo-image').getBoundingClientRect().left,
         containerRight: container.right,
         vw: window.innerWidth,
       }
@@ -516,6 +518,7 @@ test.describe('작은 창 보정 (S1~S14 대표 크기)', () => {
     expect(introAfter.scrollHeight).toBeLessThanOrEqual(introAfter.clientHeight)
     expect(introAfter.scrollX).toBeGreaterThan(0)
     expect(Math.round(introBefore.titleLeft - introAfter.titleLeft)).toBe(Math.round(introAfter.scrollX))
+    expect(Math.round(introBefore.logoLeft - introAfter.logoLeft)).toBe(Math.round(introAfter.scrollX))
     expect(introAfter.containerRight).toBeGreaterThanOrEqual(introAfter.vw - 1)
     await introPage.close()
 
@@ -657,8 +660,7 @@ test.describe('작은 창 보정 (S1~S14 대표 크기)', () => {
     await page.close()
   })
 
-  // Swiper mousewheel={true}(forceToAxis 기본값 false)가 deltaX를 가로 스크롤 대신 세로 슬라이드 전환으로 가로채는 알려진 제약
-  test.fail('S9(가로 휠): 768x700에서 가로 휠(deltaX)은 옆으로만 밀리고 화면이 넘어가지 않는다', async () => {
+  test('S9(가로 휠): 768x700에서 가로 휠(deltaX)은 옆으로만 밀리고 화면이 넘어가지 않는다', async () => {
     await session.seedStorage(makeSettings('SEOUL'))
     const page = await session.openNewTab({ fixedTime: null })
     await page.waitForSelector('.notice-table-row')
@@ -806,5 +808,69 @@ test.describe('작은 창 보정 (S1~S14 대표 크기)', () => {
     }
     expect(focusedTags.every((tag) => tag === 'BODY' || tag === 'HTML')).toBe(true)
     await page.close()
+  })
+
+  test('S15: 1440px 두 번째 화면(및 시간표 검색)을 390px로 줄였다 넓혀도 위치가 유지되고 세로 휠로 첫 화면 복귀된다', async () => {
+    for (const openSearch of [false, true]) {
+      const label = openSearch ? '시간표 검색 열림' : '기본 두 번째 화면'
+      await session.seedStorage(makeSettings('SEOUL'))
+      const page = await session.openNewTab({ fixedTime: null })
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.waitForSelector('.notice-table-row')
+
+      await goToSlide(page, 1)
+      if (openSearch) {
+        await page.locator('.turn-on-search').click()
+        await page.waitForSelector('.search-main-container')
+      }
+      await page.waitForTimeout(300)
+
+      const before = await page.evaluate((withSearch) => {
+        const sw = document.querySelector('.swiper').swiper
+        const w = document.querySelector('.widget-main-container').getBoundingClientRect()
+        const s = withSearch ? document.querySelector('.search-main-container')?.getBoundingClientRect() : null
+        return {
+          activeIndex: sw.activeIndex,
+          translate: sw.translate,
+          widget: { left: Math.round(w.left), top: Math.round(w.top), width: Math.round(w.width), height: Math.round(w.height) },
+          search: s ? { left: Math.round(s.left), top: Math.round(s.top), width: Math.round(s.width), height: Math.round(s.height) } : null,
+        }
+      }, openSearch)
+
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.waitForTimeout(250)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.waitForTimeout(400)
+
+      const after = await page.evaluate((withSearch) => {
+        const sw = document.querySelector('.swiper').swiper
+        const w = document.querySelector('.widget-main-container').getBoundingClientRect()
+        const s = withSearch ? document.querySelector('.search-main-container')?.getBoundingClientRect() : null
+        return {
+          activeIndex: sw.activeIndex,
+          translate: sw.translate,
+          widget: { left: Math.round(w.left), top: Math.round(w.top), width: Math.round(w.width), height: Math.round(w.height) },
+          search: s ? { left: Math.round(s.left), top: Math.round(s.top), width: Math.round(s.width), height: Math.round(s.height) } : null,
+        }
+      }, openSearch)
+
+      expect(after.activeIndex, `${label} activeIndex`).toBe(1)
+      expect(after.translate, `${label} translate`).toBe(before.translate)
+      expect(after.widget, `${label} widget rect`).toEqual(before.widget)
+      if (openSearch) {
+        expect(after.search, `${label} search rect`).toEqual(before.search)
+      }
+
+      // 세로 휠로 첫 화면으로 복귀 확인 (검색창/위젯 밖 빈 영역에서 휠)
+      await page.mouse.move(100, 450)
+      await page.mouse.wheel(0, -120)
+      await page.waitForTimeout(700)
+      const afterWheel = await page.evaluate(() => ({
+        activeIndex: document.querySelector('.swiper').swiper.activeIndex,
+        translate: document.querySelector('.swiper').swiper.translate,
+      }))
+      expect(afterWheel.activeIndex, `${label} 세로 휠 복귀 activeIndex`).toBe(0)
+      await page.close()
+    }
   })
 })

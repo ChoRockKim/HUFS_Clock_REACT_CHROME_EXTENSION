@@ -62,7 +62,7 @@ function App() {
         direction={'vertical'}      // 세로 방향
         slidesPerView={1}           // 한 번에 하나만 보여줌
         spaceBetween={0}            // 간격 없음
-        mousewheel={true}           // 마우스 휠로 넘기기 가능
+        mousewheel={{ forceToAxis: true }} // 마우스 휠로 넘기기 가능 (세로축만 반응)
         speed={500}                // 넘어가는 속도 (1초 동안 천천히)
         modules={[Mousewheel, Pagination]}
         className="mySwiper"
