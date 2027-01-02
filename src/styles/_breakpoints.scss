@@ -6,6 +6,7 @@ $bp-below-min-width: $min-layout-width - 1px; // 899px
 $bp-compact-width: 1365px;
 $bp-countdown-md: 1023px;
 $bp-countdown-sm: 768px;
+$bp-mobile-width: 599px;
 
 // 세로 분기점
 $bp-short-height: 670px;
@@ -31,6 +32,12 @@ $bp-very-short-height: 655px;
 
 @mixin countdown-sm {
   @media screen and (max-width: $bp-countdown-sm) {
+    @content;
+  }
+}
+
+@mixin mobile-width {
+  @media screen and (max-width: $bp-mobile-width) {
     @content;
   }
 }
