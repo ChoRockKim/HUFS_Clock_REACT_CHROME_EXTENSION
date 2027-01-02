@@ -189,7 +189,7 @@ function BackgroundModal({
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key !== 'Escape') return;
-      if (isConfirmOpenRef.current) return;
+      if (e.defaultPrevented || isConfirmOpenRef.current) return;
       if (savingRef.current) return;
       if (step === 'list') {
         onClose?.();
@@ -282,7 +282,7 @@ function BackgroundModal({
       result = await Swal.fire({
         title: '사진을 삭제할까요?',
         text: isCurrentBg
-          ? '지금 쓰는 배경이에요. 삭제하면 기본 사진으로 바뀌어요.'
+          ? '지금 쓰는 배경이에요.\n삭제하면 기본 사진으로 바뀌어요.'
           : '삭제하면 되돌릴 수 없어요.',
         showCancelButton: true,
         confirmButtonText: '삭제',
@@ -294,7 +294,7 @@ function BackgroundModal({
         customClass: {
           popup: 'winter-popup',
           title: 'winter-title',
-          htmlContainer: 'winter-content',
+          htmlContainer: 'winter-content bg-confirm-content',
           actions: 'winter-actions',
           confirmButton: 'winter-confirm-btn',
           cancelButton: 'winter-cancel-btn',
@@ -307,7 +307,9 @@ function BackgroundModal({
         },
       });
     } finally {
-      isConfirmOpenRef.current = false;
+      setTimeout(() => {
+        isConfirmOpenRef.current = false;
+      }, 0);
     }
 
     if (!result?.isConfirmed) return;

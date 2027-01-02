@@ -17,6 +17,16 @@ import track from './api/track';
 import BackgroundModal from './components/BackgroundModal/BackgroundModal';
 import { getDisplay } from './utils/bgPhotoStore';
 
+function preloadImageUrl(url) {
+  if (typeof Image === 'undefined') return Promise.resolve();
+  const img = new Image();
+  if (typeof img.decode !== 'function') {
+    return Promise.resolve();
+  }
+  img.src = url;
+  return img.decode();
+}
+
 function App() {
 
   const {
@@ -30,7 +40,13 @@ function App() {
   } = useSettingStore()
   const [bgModalOn, setBgModalOn] = useState(false)
   const [bgRevision, setBgRevision] = useState(0)
-  const [customBg, setCustomBg] = useState({ id: null, revision: 0, url: null, status: 'idle' })
+  const [customBg, setCustomBg] = useState({
+    id: null,
+    revision: 0,
+    url: null,
+    lastBg: null,
+    status: 'idle',
+  })
   const sentOpenRef = useRef(false)
 
   // 로컬 스토리지에 저장된 레거시 데이터(객체)일 경우를 대비하여 campusKey를 안전하게 추출합니다.
@@ -38,6 +54,8 @@ function App() {
   const currentConfig = campusKey ? CAMPUS_DATA[campusKey] : null;
   const rawCampusBg = campusKey && bgByCampus ? bgByCampus[campusKey] : undefined;
   const currentMyPhotoId = isMyBgValue(rawCampusBg) ? rawCampusBg.slice(MY_BG_PREFIX.length) : null;
+  const currentBgIndex = currentConfig ? getCampusBgIndex({ bgByCampus, bgIndex }, campusKey) : 0;
+  const defaultBgUrl = currentConfig ? currentConfig.background[currentBgIndex] : null;
 
   useEffect(() => {
     // 스토리지에서 불러온 캠퍼스 정보가 유효하지 않을 경우, 선택 화면으로 리셋합니다.
@@ -55,14 +73,16 @@ function App() {
     }
   }, [currentConfig, campusKey]);
 
-  // 현재 배경이 내 사진이면 display 하나만 읽고, 이전 요청이 늦게 끝나도 최신 선택을 덮지 않는다
+  // 현재 배경이 내 사진이면 display 하나만 읽고, decode 완료 후 교체한다. 이전 요청이 늦게 끝나도 최신 선택을 덮지 않는다
   useEffect(() => {
     let cancelled = false;
     if (!currentMyPhotoId) {
       Promise.resolve().then(() => {
         if (!cancelled) {
           setCustomBg((prev) =>
-            prev.url || prev.id ? { id: null, revision: 0, url: null, status: 'idle' } : prev
+            prev.id === null && prev.url === null && prev.lastBg === defaultBgUrl && prev.status === 'idle'
+              ? prev
+              : { id: null, revision: 0, url: null, lastBg: defaultBgUrl, status: 'idle' }
           );
         }
       });
@@ -72,28 +92,61 @@ function App() {
     }
 
     getDisplay(currentMyPhotoId)
-      .then((blob) => {
+      .then(async (blob) => {
         if (cancelled) return;
         if (!blob) {
-          setCustomBg({ id: currentMyPhotoId, revision: bgRevision, url: null, status: 'fallback' });
+          setCustomBg({
+            id: currentMyPhotoId,
+            revision: bgRevision,
+            url: null,
+            lastBg: defaultBgUrl,
+            status: 'fallback',
+          });
           return;
         }
         const objectUrl = URL.createObjectURL(blob);
+        try {
+          await preloadImageUrl(objectUrl);
+        } catch {
+          URL.revokeObjectURL(objectUrl);
+          if (!cancelled) {
+            setCustomBg({
+              id: currentMyPhotoId,
+              revision: bgRevision,
+              url: null,
+              lastBg: defaultBgUrl,
+              status: 'fallback',
+            });
+          }
+          return;
+        }
         if (cancelled) {
           URL.revokeObjectURL(objectUrl);
           return;
         }
-        setCustomBg({ id: currentMyPhotoId, revision: bgRevision, url: objectUrl, status: 'ready' });
+        setCustomBg({
+          id: currentMyPhotoId,
+          revision: bgRevision,
+          url: objectUrl,
+          lastBg: objectUrl,
+          status: 'ready',
+        });
       })
       .catch(() => {
         if (cancelled) return;
-        setCustomBg({ id: currentMyPhotoId, revision: bgRevision, url: null, status: 'fallback' });
+        setCustomBg({
+          id: currentMyPhotoId,
+          revision: bgRevision,
+          url: null,
+          lastBg: defaultBgUrl,
+          status: 'fallback',
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [currentMyPhotoId, bgRevision]);
+  }, [currentMyPhotoId, bgRevision, defaultBgUrl]);
 
   // 화면에 쓰이는 object URL은 새 URL이 반영되거나 언마운트된 뒤에만 해제한다
   useEffect(() => {
@@ -109,15 +162,15 @@ function App() {
   }
 
   const backgrounds = currentConfig.background;
-  const currentBgIndex = getCampusBgIndex({ bgByCampus, bgIndex }, campusKey);
-  let bgImage = backgrounds[currentBgIndex];
+  let bgImage = defaultBgUrl;
   if (currentMyPhotoId) {
     if (customBg.id === currentMyPhotoId && customBg.status === 'ready' && customBg.url) {
       bgImage = customBg.url;
     } else if (customBg.id === currentMyPhotoId && customBg.status === 'fallback') {
-      bgImage = backgrounds[currentBgIndex];
+      bgImage = defaultBgUrl;
     } else {
-      bgImage = null;
+      // 이미 보이던 배경이 있으면 새 사진이 준비될 때까지 유지하고, 새 탭 첫 로딩일 때만 비워 둔다
+      bgImage = customBg.url ?? customBg.lastBg ?? null;
     }
   }
 

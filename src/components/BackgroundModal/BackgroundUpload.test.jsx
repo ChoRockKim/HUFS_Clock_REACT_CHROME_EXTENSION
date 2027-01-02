@@ -441,10 +441,13 @@ describe('내 사진 업로드·맞추기·적용·삭제 흐름 (U1~U11)', () =
     expect(mockSwalFire).toHaveBeenCalledTimes(1)
     expect(mockSwalFire.mock.calls[0][0]).toMatchObject({
       title: '사진을 삭제할까요?',
-      text: '지금 쓰는 배경이에요. 삭제하면 기본 사진으로 바뀌어요.',
+      text: '지금 쓰는 배경이에요.\n삭제하면 기본 사진으로 바뀌어요.',
       confirmButtonText: '삭제',
       cancelButtonText: '취소',
-      customClass: expect.objectContaining({ popup: 'winter-popup' }),
+      customClass: expect.objectContaining({
+        popup: 'winter-popup',
+        htmlContainer: 'winter-content bg-confirm-content',
+      }),
     })
 
     fireEvent.keyDown(window, { key: 'Escape' })
@@ -452,6 +455,7 @@ describe('내 사진 업로드·맞추기·적용·삭제 흐름 (U1~U11)', () =
 
     await act(async () => {
       confirmDeferred.resolve({ isConfirmed: false })
+      await new Promise((r) => setTimeout(r, 0))
     })
     expect(mockDeletePhoto).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog', { name: '배경 선택' })).toBeInTheDocument()
@@ -463,6 +467,9 @@ describe('내 사진 업로드·맞추기·적용·삭제 흐름 (U1~U11)', () =
     await waitFor(() => expect(mockSwalFire).toHaveBeenCalledTimes(3))
     expect(mockSwalFire.mock.calls[2][0].title).toBe('사진을 삭제하지 못했어요.')
     expect(useSettingStore.getState().bgByCampus).toEqual({ SEOUL: 'my:my-1', GLOBAL: 'my:my-1' })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0))
+    })
 
     // 3. 삭제 확인 성공 -> 지워지고 쓰던 캠퍼스 모두 0이 되며 모달은 열린 채로 유지
     mockSwalFire.mockResolvedValueOnce({ isConfirmed: true })
@@ -607,5 +614,173 @@ describe('내 사진 업로드·맞추기·적용·삭제 흐름 (U1~U11)', () =
     })
     expect(container.querySelector('.bg-tile-full')).toBeNull()
     expect(revokedUrls.length).toBeGreaterThan(0)
+  })
+
+  it('V1. 기본 사진 또는 내 사진 A에서 내 사진 B로 바꿀 때 읽는 동안 이전 배경이 남고, B 준비 후 A의 URL이 해제된다', async () => {
+    // 1. 기본 사진 -> 내 사진 B (읽기가 늦는 동안 기본 사진 유지)
+    const deferredB1 = createDeferred()
+    mockGetDisplay.mockImplementation((id) => (id === 'photo-b' ? deferredB1.promise : Promise.resolve(null)))
+    useSettingStore.setState({ selectedCampus: 'SEOUL', bgIndex: 0, bgByCampus: { SEOUL: 1 }, hasHydrated: true })
+
+    const { container, unmount } = render(<App />)
+    const bgEl = () => container.querySelector('.main-background-image-container')
+    // 기본 사진 효과가 lastBg를 기록하도록 마이크로태스크 대기
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(bgEl().style.backgroundImage).toContain(CAMPUS_DATA.SEOUL.background[1])
+
+    act(() => {
+      useSettingStore.getState().setBgPhoto('photo-b')
+    })
+    // 읽는 동안 빈 화면(is-loading)이 아니라 이전 기본 사진이 남아 있다
+    expect(bgEl()).not.toHaveClass('is-loading')
+    expect(bgEl().style.backgroundImage).toContain(CAMPUS_DATA.SEOUL.background[1])
+
+    await act(async () => {
+      deferredB1.resolve(new Blob(['b'], { type: 'image/webp' }))
+    })
+    expect(bgEl().style.backgroundImage).toContain('blob:test-')
+    unmount()
+
+    // 2. 내 사진 A -> 내 사진 B (getDisplay + img.decode가 끝날 때까지 A와 A의 URL 유지, 교체 후 해제)
+    const decodeDeferred = createDeferred()
+    const decodeMock = vi
+      .fn()
+      .mockResolvedValueOnce(undefined) // A decode 즉시 완료
+      .mockReturnValueOnce(decodeDeferred.promise) // B decode 지연
+    vi.stubGlobal(
+      'Image',
+      class FakeImage {
+        decode() {
+          return decodeMock()
+        }
+      }
+    )
+
+    const deferredB2 = createDeferred()
+    mockGetDisplay.mockImplementation((id) => {
+      if (id === 'photo-a') return Promise.resolve(new Blob(['a'], { type: 'image/webp' }))
+      if (id === 'photo-b') return deferredB2.promise
+      return Promise.resolve(null)
+    })
+    useSettingStore.setState({ selectedCampus: 'SEOUL', bgIndex: 0, bgByCampus: { SEOUL: 'my:photo-a' }, hasHydrated: true })
+
+    const { container: c2, unmount: u2 } = render(<App />)
+    const bgEl2 = () => c2.querySelector('.main-background-image-container')
+    await waitFor(() => expect(bgEl2().style.backgroundImage).toContain('blob:test-'))
+    const urlA = bgEl2().style.backgroundImage.match(/blob:test-\d+/)[0]
+    revokedUrls = []
+
+    // When: 내 사진 B 선택 (getDisplay 지연)
+    act(() => {
+      useSettingStore.getState().setBgPhoto('photo-b')
+    })
+    expect(bgEl2()).not.toHaveClass('is-loading')
+    expect(bgEl2().style.backgroundImage).toContain(urlA)
+    expect(revokedUrls).not.toContain(urlA)
+
+    // getDisplay는 끝났지만 img.decode가 아직 진행 중이면 여전히 A 유지, A URL 미해제
+    await act(async () => {
+      deferredB2.resolve(new Blob(['b'], { type: 'image/webp' }))
+    })
+    expect(bgEl2().style.backgroundImage).toContain(urlA)
+    expect(revokedUrls).not.toContain(urlA)
+
+    // Then: img.decode 완료 후 B로 교체되고 그 뒤에 A의 URL이 해제된다
+    await act(async () => {
+      decodeDeferred.resolve()
+    })
+    expect(bgEl2().style.backgroundImage).not.toContain(urlA)
+    expect(bgEl2().style.backgroundImage).toContain('blob:test-')
+    expect(revokedUrls).toContain(urlA)
+    u2()
+
+    // 3. img.decode 실패 시 멈추지 않고 첫 기본 사진으로 대체된다
+    vi.stubGlobal(
+      'Image',
+      class BrokenImage {
+        decode() {
+          return Promise.reject(new Error('corrupt'))
+        }
+      }
+    )
+    mockGetDisplay.mockResolvedValueOnce(new Blob(['bad'], { type: 'image/webp' }))
+    useSettingStore.setState({ selectedCampus: 'SEOUL', bgIndex: 2, bgByCampus: { SEOUL: 'my:broken' }, hasHydrated: true })
+    const { container: c3 } = render(<App />)
+    await waitFor(() => {
+      expect(c3.querySelector('.main-background-image-container').style.backgroundImage).toContain(
+        CAMPUS_DATA.SEOUL.background[0]
+      )
+    })
+    vi.unstubAllGlobals()
+  })
+
+  it('V2. 내 사진이 배경인 새 탭이 읽는 중이면 기본 사진이 보이지 않는다', async () => {
+    // Given: 저장된 내 사진 배경과 지연되는 display 조회
+    const deferred = createDeferred()
+    mockGetDisplay.mockReturnValueOnce(deferred.promise)
+    useSettingStore.setState({ selectedCampus: 'SEOUL', bgIndex: 0, bgByCampus: { SEOUL: 'my:first-load' }, hasHydrated: true })
+
+    // When: 새 탭을 열어 읽는 중이다
+    const { container } = render(<App />)
+    const bgEl = container.querySelector('.main-background-image-container')
+
+    // Then: 빈 상태(is-loading)이며 기본 사진이 보이지 않는다
+    expect(bgEl).toHaveClass('is-loading')
+    expect(bgEl.style.backgroundImage).toBe('')
+    expect(bgEl.style.backgroundImage).not.toContain(CAMPUS_DATA.SEOUL.background[0])
+
+    await act(async () => {
+      deferred.resolve(new Blob(['ok'], { type: 'image/webp' }))
+    })
+    expect(bgEl).not.toHaveClass('is-loading')
+    expect(bgEl.style.backgroundImage).toContain('blob:test-')
+  })
+
+  it('V3. 확인 창이 열려 있는 동안 App이 다시 그려져도 Esc로 확인 창만 닫히고 모달은 열린 채 남는다', async () => {
+    // Given: 내 사진 1장이 있고 삭제 확인 창이 열려 있다
+    mockListPhotos.mockResolvedValue([{ id: 'my-1', crop: null, createdAt: 1 }])
+    mockGetDisplay.mockResolvedValue(new Blob(['x'], { type: 'image/webp' }))
+    const confirmDeferred = createDeferred()
+    mockSwalFire.mockReturnValueOnce(confirmDeferred.promise)
+
+    const { rerender } = render(<App />)
+    await openModalAndWaitList()
+
+    fireEvent.click(screen.getByRole('button', { name: '내 사진 1 삭제' }))
+    expect(mockSwalFire).toHaveBeenCalledTimes(1)
+
+    // Swal의 keydown 리스너가 먼저 등록된 상태를 흉내내고, 그 사이 App이 다시 그려져 모달 리스너가 재등록된다
+    const swalEscHandler = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        confirmDeferred.resolve({ isConfirmed: false })
+      }
+    }
+    window.addEventListener('keydown', swalEscHandler)
+
+    // App 리렌더 유발 (스토어 상태 변경 + rerender)
+    act(() => {
+      useSettingStore.setState({ userName: '리렌더유저' })
+    })
+    rerender(<App />)
+
+    // When: Esc 키를 누른다 (Swal 리스너가 먼저 promise를 풀어도 같은 이벤트의 모달 리스너는 무시해야 한다)
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+      await Promise.resolve()
+    })
+    window.removeEventListener('keydown', swalEscHandler)
+
+    // Then: 배경 모달은 여전히 열려 있다
+    expect(screen.getByRole('dialog', { name: '배경 선택' })).toBeInTheDocument()
+
+    // 다음 틱(setTimeout 0) 이후 다시 Esc를 누르면 모달이 정상적으로 닫힌다
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: '배경 선택' })).toBeNull()
   })
 })
