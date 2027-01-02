@@ -1,5 +1,6 @@
 @use '../styles/tokens';
 @use '../styles/glass';
+@use '../styles/breakpoints' as bp;
 
 .intro-container {
     display: flex;
@@ -14,6 +15,11 @@
     font-family: 'hufs-font-m';
     z-index: tokens.$z-background;
     text-shadow: tokens.$text-shadow-basic;
+
+    @include bp.below-min-width {
+        min-width: bp.$min-layout-width;
+        height: 100%;
+    }
 }
 
 .campus-select-conatainer {

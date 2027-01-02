@@ -1,6 +1,7 @@
 @use '../../styles/tokens';
 @use '../../styles/glass' with ($bg: tokens.$widget-bg);
 @use '../../styles/text-shadow';
+@use '../../styles/breakpoints' as bp;
 
 .random-menu-container {
     width: 90%;
@@ -55,8 +56,16 @@
   left: 70px;
   font-size: tokens.$font-size-24;
 
+  @include bp.compact-width {
+    font-size: tokens.$font-size-20;
+  }
+
   span {
     font-size: tokens.$font-size-18;
+
+    @include bp.compact-width {
+      font-size: tokens.$font-size-16;
+    }
   }
 }
 
