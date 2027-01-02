@@ -1,4 +1,5 @@
 @use '../../styles/tokens';
+@use '../../styles/breakpoints' as bp;
 
 .current-time-container{
     position: fixed;
@@ -9,28 +10,25 @@
     color: white;
     text-shadow: tokens.$text-shadow-basic;
     transition: all 0.25s ease;
+
+    @include bp.short-height {
+        font-size: tokens.$font-size-20;
+    }
+
+    @include bp.very-short-height {
+        font-size: tokens.$font-size-14;
+    }
 }
 
 .current-time-header {
   margin-bottom: 5px;
   transition: all 0.25 ease;
-}
 
-@media screen and (max-height: 670px) {
-    .current-time-container {
-      font-size: tokens.$font-size-20;
-    }
-    .current-time-header {
-      margin-bottom : 3px;
-    }
-}
-
-@media screen and (max-height: 655px) {
-  .current-time-container {
-    font-size: tokens.$font-size-14;
+  @include bp.short-height {
+    margin-bottom: 3px;
   }
 
-  .current-time-header {
+  @include bp.very-short-height {
     margin-bottom: 1px;
   }
 }
