@@ -179,7 +179,7 @@ for (const { key, label, count: BG_COUNT, files } of CAMPUSES) {
         await expect.poll(() => currentBg(page)).not.toBe(seen[i - 1])
         await expect(bgDialog(page)).toBeVisible()
         await expect(defaultTile(page, i + 1)).toHaveAttribute('aria-pressed', 'true')
-        await expect.poll(async () => (await readSettings(page))?.bgIndex).toBe(i)
+        await expect.poll(async () => (await readSettings(page))?.bgByCampus?.[key]).toBe(i)
         seen.push(await currentBg(page))
       }
       expect(new Set(seen).size).toBe(BG_COUNT) // 서로 다른 사진
@@ -190,7 +190,7 @@ for (const { key, label, count: BG_COUNT, files } of CAMPUSES) {
 
       await defaultTile(page, 1).click() // 첫 사진으로 복귀
       await expect.poll(() => currentBg(page)).toBe(first)
-      await expect.poll(async () => (await readSettings(page))?.bgIndex).toBe(0)
+      await expect.poll(async () => (await readSettings(page))?.bgByCampus?.[key]).toBe(0)
 
       await page.keyboard.press('Escape')
       await expect(bgDialog(page)).toBeHidden()
@@ -207,7 +207,7 @@ for (const { key, label, count: BG_COUNT, files } of CAMPUSES) {
       await defaultTile(page, 2).click()
       await expect.poll(() => currentBg(page)).not.toBe(first)
       const chosen = await currentBg(page)
-      await expect.poll(async () => (await readSettings(page))?.bgIndex).toBe(1)
+      await expect.poll(async () => (await readSettings(page))?.bgByCampus?.[key]).toBe(1)
 
       await page.reload()
       await expect(bgButton(page)).toBeVisible()
@@ -264,7 +264,7 @@ for (const { key, label, count: BG_COUNT, files } of CAMPUSES) {
       await bgButton(page).click()
       await expect(bgDialog(page)).toBeVisible()
       await defaultTile(page, 2).click()
-      await expect.poll(async () => (await readSettings(page))?.bgIndex).toBe(1)
+      await expect.poll(async () => (await readSettings(page))?.bgByCampus?.[key]).toBe(1)
       const saved = await readSettings(page)
       expect(saved.userName).toBe('구버전유저')
       expect(saved.enterYear).toBe('21')

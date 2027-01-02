@@ -41,7 +41,7 @@ describe('BackgroundModal', () => {
     mockTrack.mockClear()
     mockMousewheelEnable.mockClear()
     mockMousewheelDisable.mockClear()
-    useSettingStore.setState({ selectedCampus: 'SEOUL', bgIndex: 0 })
+    useSettingStore.setState({ selectedCampus: 'SEOUL', bgIndex: 0, bgByCampus: {} })
   })
 
   it('U1. 서울·글로벌 사진 수만큼 타일이 있고 현재 배경 하나에만 체크가 있으며 + 칸이 맨 뒤다', () => {
@@ -164,7 +164,7 @@ describe('BackgroundModal', () => {
     expect(toggleBtn).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('U4. 다른 기본 사진을 누르면 bgIndex·배경이 바뀌고 bg_change가 1번 가며 모달은 열려 있다. 같은 사진은 통계가 안 간다', () => {
+  it('U4. 다른 기본 사진을 누르면 bgByCampus·배경이 바뀌고 bg_change가 1번 가며 모달은 열려 있다. 같은 사진은 통계가 안 간다', () => {
     const { container } = render(<App />)
     mockTrack.mockClear()
 
@@ -174,7 +174,8 @@ describe('BackgroundModal', () => {
 
     // 다른 기본 사진(3번째, index 2) 선택
     fireEvent.click(screen.getByRole('button', { name: '기본 사진 3' }))
-    expect(useSettingStore.getState().bgIndex).toBe(2)
+    expect(useSettingStore.getState().bgByCampus.SEOUL).toBe(2)
+    expect(useSettingStore.getState().bgIndex).toBe(0)
     expect(bgContainer.style.backgroundImage).toContain(CAMPUS_DATA.SEOUL.background[2])
     expect(mockTrack).toHaveBeenCalledTimes(1)
     expect(mockTrack).toHaveBeenCalledWith('bg_change')
@@ -185,6 +186,28 @@ describe('BackgroundModal', () => {
     fireEvent.click(screen.getByRole('button', { name: '기본 사진 3' }))
     expect(mockTrack).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('dialog', { name: '배경 선택' })).toBeInTheDocument()
+  })
+
+  it('C4. 저장된 번호가 사진 수보다 크면 배경이 비지 않고 체크 표시와 실제 배경이 같은 사진이다', () => {
+    // Given: 서울 사진 5장보다 큰 번호(99 -> 99 % 5 = 4, 5번째 사진)가 저장돼 있다
+    useSettingStore.setState({ selectedCampus: 'SEOUL', bgIndex: 0, bgByCampus: { SEOUL: 99 } })
+
+    // When: 앱을 열고 배경 선택 모달을 연다
+    const { container } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: '배경변경' }))
+
+    // Then: 실제 배경이 비지 않고 체크된 타일과 같은 사진이다
+    const bgContainer = container.querySelector('.main-background-image-container')
+    const expectedSrc = CAMPUS_DATA.SEOUL.background[4]
+    expect(bgContainer.style.backgroundImage).toContain(expectedSrc)
+
+    const selectedTile = container.querySelector('.bg-tile.selected')
+    expect(selectedTile).not.toBeNull()
+    expect(selectedTile.querySelector('.bg-tile-check')).not.toBeNull()
+    const selectedBtn = selectedTile.querySelector('.bg-tile-select')
+    expect(selectedBtn).toHaveAttribute('aria-label', '기본 사진 5')
+    expect(selectedBtn).toHaveAttribute('aria-pressed', 'true')
+    expect(selectedBtn.style.backgroundImage).toBe(bgContainer.style.backgroundImage)
   })
 
   it('모달 언마운트 시 Swiper 휠을 다시 켜고 Esc 리스너를 해제한다', () => {

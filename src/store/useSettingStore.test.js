@@ -64,9 +64,13 @@ function createFakeChrome({ initial = {}, getBehavior = 'ok', getDelayMs = 0 } =
 
 // 스토어는 import 시점에 하이드레이션을 시작하는 싱글턴이므로,
 // 테스트마다 모듈 레지스트리를 비워 새 인스턴스(=새 탭)를 만든다.
-async function loadStore() {
+async function loadStoreModule() {
   vi.resetModules()
-  const mod = await import('./useSettingStore.js')
+  return import('./useSettingStore.js')
+}
+
+async function loadStore() {
+  const mod = await loadStoreModule()
   return mod.default
 }
 
@@ -190,11 +194,11 @@ describe('useSettingStore 스토리지 안전성', () => {
 
     const finalState = JSON.parse(disk[STORE_KEY]).state
     expect(finalState.selectedCampus).toBe('SEOUL')
-    expect(finalState.bgIndex).toBe(1) // 탭 A의 변경도 함께 살아있다
+    expect(finalState.bgByCampus.SEOUL).toBe(1) // 탭 A의 변경도 함께 살아있다
   })
 })
 
-describe('배경 선택 (bgIndex)', () => {
+describe('배경 선택 (bgByCampus / bgIndex)', () => {
   it('isDarkMode만 있고 bgIndex가 없는 구버전 저장 데이터도 나머지 설정이 그대로 보존된다', async () => {
     const legacy = JSON.parse(makeSavedState())
     legacy.state.inCartCourse = [{ c_id: '123' }]
@@ -207,6 +211,7 @@ describe('배경 선택 (bgIndex)', () => {
 
     const s = store.getState()
     expect(s.bgIndex).toBe(0)
+    expect(s.bgByCampus).toEqual({})
     expect(s.userName).toBe('테스트유저')
     expect(s.enterYear).toBe('20')
     expect(s.selectedCampus).toBe('GLOBAL')
@@ -216,15 +221,19 @@ describe('배경 선택 (bgIndex)', () => {
 
     // 이후 저장돼도 사용자 데이터가 남아 있다
     s.setBgIndex(1)
-    await vi.waitFor(() => expect(JSON.parse(disk[STORE_KEY]).state.bgIndex).toBe(1), { timeout: 2000 })
+    await vi.waitFor(
+      () => expect(JSON.parse(disk[STORE_KEY]).state.bgByCampus?.GLOBAL).toBe(1),
+      { timeout: 2000 }
+    )
     const saved = JSON.parse(disk[STORE_KEY])
     expect(saved.version).toBe(1)
+    expect(saved.state.bgIndex).toBe(0)
     expect(saved.state.userName).toBe('테스트유저')
     expect(saved.state.userLink).toEqual(legacy.state.userLink)
     expect(saved.state.inCartCourse).toEqual([{ c_id: '123' }])
   })
 
-  it('유효한 범위의 정수로 setBgIndex를 호출하면 저장된다', async () => {
+  it('유효한 범위의 정수로 setBgIndex를 호출하면 현재 캠퍼스 칸에 저장된다', async () => {
     const { chrome, disk } = createFakeChrome({ initial: { [STORE_KEY]: makeSavedState() } })
     vi.stubGlobal('chrome', chrome)
     const store = await loadStore()
@@ -234,13 +243,13 @@ describe('배경 선택 (bgIndex)', () => {
     for (const campus of ['SEOUL', 'GLOBAL']) {
       const count = CAMPUS_DATA[campus].background.length
       expect(count).toBe(campus === 'GLOBAL' ? 6 : 5) // SEOUL: 낮·밤·눈·노을·밤2, GLOBAL: 낮·밤·눈·낮2·백년관·밤2
-      store.setState({ selectedCampus: campus, bgIndex: 0 })
+      store.setState({ selectedCampus: campus, bgByCampus: {} })
       for (let i = 0; i < count; i += 1) {
         store.getState().setBgIndex(i)
-        expect(store.getState().bgIndex).toBe(i)
+        expect(store.getState().bgByCampus[campus]).toBe(i)
       }
       await vi.waitFor(
-        () => expect(JSON.parse(disk[STORE_KEY]).state.bgIndex).toBe(count - 1),
+        () => expect(JSON.parse(disk[STORE_KEY]).state.bgByCampus?.[campus]).toBe(count - 1),
         { timeout: 2000 }
       )
     }
@@ -261,26 +270,199 @@ describe('배경 선택 (bgIndex)', () => {
     const store = await loadStore()
     await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
 
-    // Given: 서울 캠퍼스(5장), 현재 bgIndex는 2로 저장된 상태
+    // Given: 서울 캠퍼스(5장), 현재 bgByCampus.SEOUL은 2로 저장된 상태
     store.getState().setCampus('SEOUL')
     store.getState().setBgIndex(2)
-    await vi.waitFor(() => expect(JSON.parse(disk[STORE_KEY]).state.bgIndex).toBe(2), { timeout: 2000 })
+    await vi.waitFor(
+      () => expect(JSON.parse(disk[STORE_KEY]).state.bgByCampus?.SEOUL).toBe(2),
+      { timeout: 2000 }
+    )
 
     // When: 범위 밖(-1, 5, 99) 또는 정수가 아닌 값으로 setBgIndex 호출
     for (const invalid of [-1, 5, 99, 1.5, -0.5, '1', null, undefined, NaN, Infinity, -Infinity, {}]) {
       store.getState().setBgIndex(invalid)
-      expect(store.getState().bgIndex).toBe(2)
+      expect(store.getState().bgByCampus.SEOUL).toBe(2)
     }
     await sleep(50)
 
     // Then: 상태와 디스크 저장값이 그대로 2다
-    expect(store.getState().bgIndex).toBe(2)
-    expect(JSON.parse(disk[STORE_KEY]).state.bgIndex).toBe(2)
+    expect(store.getState().bgByCampus.SEOUL).toBe(2)
+    expect(JSON.parse(disk[STORE_KEY]).state.bgByCampus.SEOUL).toBe(2)
 
     // 캠퍼스가 없는 상태(사진 0장)에서는 0도 무시한다
-    store.setState({ selectedCampus: null, bgIndex: 2 })
+    store.setState({ selectedCampus: null, bgByCampus: { SEOUL: 2 } })
     store.getState().setBgIndex(0)
+    expect(store.getState().bgByCampus).toEqual({ SEOUL: 2 })
+  })
+
+  it('C1. 서울에서 3번째를 고른 뒤 글로벌에서 5번째를 고르고 서울로 돌아오면 각 캠퍼스 선택이 그대로다', async () => {
+    // Given: 서울 캠퍼스에서 3번째 사진(index 2)을 골랐다
+    const { chrome } = createFakeChrome({ initial: { [STORE_KEY]: makeSavedState() } })
+    vi.stubGlobal('chrome', chrome)
+    const { default: store, getCampusBgIndex } = await loadStoreModule()
+    await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+    store.getState().setCampus('SEOUL')
+    store.getState().setBgIndex(2)
+    expect(getCampusBgIndex(store.getState(), 'SEOUL')).toBe(2)
+
+    // When: 글로벌로 바꿔 5번째 사진(index 4)을 고르고 서울로 돌아온다
+    store.getState().setCampus('GLOBAL')
+    store.getState().setBgIndex(4)
+    store.getState().setCampus('SEOUL')
+
+    // Then: 서울은 3번째(2), 글로벌은 5번째(4) 그대로다
+    expect(store.getState().bgByCampus).toEqual({ SEOUL: 2, GLOBAL: 4 })
+    expect(getCampusBgIndex(store.getState(), 'SEOUL')).toBe(2)
+    expect(getCampusBgIndex(store.getState(), 'GLOBAL')).toBe(4)
+  })
+
+  it('C2. bgIndex 2만 있는 2.2.5 저장본은 두 캠퍼스 모두 전과 같고 서울에서 새로 골라도 글로벌은 그대로다', async () => {
+    // Given: bgIndex 2만 있고 bgByCampus가 없는 2.2.5 저장본
+    const v225 = {
+      state: {
+        selectedCampus: 'SEOUL',
+        userName: '업데이트유저',
+        enterYear: '22',
+        bgIndex: 2,
+        inCartCourse: [],
+        lastSeenNoticeId: null,
+        customBookmarkCount: 4,
+        isBookmarkPinned: false,
+        userLink: [
+          { id: 0, hotLinkName: '🏛️ 홈페이지', hotLink: 'https://www.hufs.ac.kr', custom: false },
+        ],
+      },
+      version: 1,
+    }
+    const { chrome, disk } = createFakeChrome({ initial: { [STORE_KEY]: JSON.stringify(v225) } })
+    vi.stubGlobal('chrome', chrome)
+
+    // When: 업데이트 뒤 연다
+    const { default: store, getCampusBgIndex } = await loadStoreModule()
+    await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+    // Then: 두 캠퍼스 모두 전과 같은 사진(index 2)이다
+    expect(getCampusBgIndex(store.getState(), 'SEOUL')).toBe(2)
+    expect(getCampusBgIndex(store.getState(), 'GLOBAL')).toBe(2)
+
+    // When: 서울에서 새로 1번째 사진(index 0)을 고른다
+    store.getState().setBgIndex(0)
+    await vi.waitFor(
+      () => expect(JSON.parse(disk[STORE_KEY]).state.bgByCampus?.SEOUL).toBe(0),
+      { timeout: 2000 }
+    )
+
+    // Then: 서울은 0으로 바뀌고 글로벌은 기존 bgIndex(2)가 그대로 유지되며 bgIndex 필드는 덮어쓰지 않는다
     expect(store.getState().bgIndex).toBe(2)
+    expect(JSON.parse(disk[STORE_KEY]).state.bgIndex).toBe(2)
+    expect(getCampusBgIndex(store.getState(), 'SEOUL')).toBe(0)
+    expect(getCampusBgIndex(store.getState(), 'GLOBAL')).toBe(2)
+  })
+
+  it('C3. bgByCampus가 객체가 아니거나 잘못된 칸이 섞여도 잘못된 칸만 버리고 다른 설정은 보존한다', async () => {
+    const savedLinks = [
+      { id: 0, hotLinkName: '🏛️ 홈페이지', hotLink: 'https://www.hufs.ac.kr', custom: false },
+      { id: 4, hotLinkName: '소중한북마크', hotLink: 'https://keep.example', custom: true },
+    ]
+
+    // Given: bgByCampus가 null, 배열, 문자열인 경우
+    for (const badMap of [null, [1, 2], 'SEOUL', 123]) {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const { chrome } = createFakeChrome({
+        initial: {
+          [STORE_KEY]: JSON.stringify({
+            state: {
+              selectedCampus: 'SEOUL',
+              userName: '홍길동',
+              bgByCampus: badMap,
+              userLink: savedLinks,
+              unknownFutureField: { ok: true },
+            },
+            version: 1,
+          }),
+        },
+      })
+      vi.stubGlobal('chrome', chrome)
+
+      // When: 새 탭을 연다
+      const store = await loadStore()
+      await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+      // Then: bgByCampus는 {}로 보정되고 나머지 설정과 모르는 필드는 그대로다
+      expect(store.getState().bgByCampus).toEqual({})
+      expect(store.getState().userName).toBe('홍길동')
+      expect(store.getState().userLink).toEqual(savedLinks)
+      expect(store.getState().unknownFutureField).toEqual({ ok: true })
+      expect(warnSpy).toHaveBeenCalledTimes(1)
+      expect(warnSpy.mock.calls[0][0]).toContain('bgByCampus')
+      expect(warnSpy.mock.calls[0][0]).not.toContain('홍길동')
+      warnSpy.mockRestore()
+    }
+
+    // Given: 정상 칸(SEOUL: 2)과 잘못된 칸(음수·소수·문자열·null)이 섞인 객체
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { chrome } = createFakeChrome({
+      initial: {
+        [STORE_KEY]: JSON.stringify({
+          state: {
+            selectedCampus: 'SEOUL',
+            userName: '보존유저',
+            bgByCampus: {
+              SEOUL: 2,
+              GLOBAL: -1,
+              BAD_FLOAT: 1.5,
+              BAD_STR: '3',
+              BAD_NULL: null,
+            },
+            userLink: savedLinks,
+          },
+          version: 1,
+        }),
+      },
+    })
+    vi.stubGlobal('chrome', chrome)
+
+    // When: 새 탭을 연다
+    const { default: store, getCampusBgIndex } = await loadStoreModule()
+    await vi.waitFor(() => expect(store.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+    // Then: 잘못된 칸만 버려지고 정상 칸과 이름·북마크는 그대로다
+    expect(store.getState().bgByCampus).toEqual({ SEOUL: 2 })
+    expect(getCampusBgIndex(store.getState(), 'SEOUL')).toBe(2)
+    expect(getCampusBgIndex(store.getState(), 'GLOBAL')).toBe(0)
+    expect(store.getState().userName).toBe('보존유저')
+    expect(store.getState().userLink).toEqual(savedLinks)
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    expect(warnSpy.mock.calls[0][0]).toContain('bgByCampus')
+    warnSpy.mockRestore()
+  })
+
+  it('C5. 두 캠퍼스에서 고른 배경이 다시 불러온 뒤에도 남아 있다', async () => {
+    // Given: 두 캠퍼스에서 각각 배경을 골라 저장한다
+    const { chrome, disk } = createFakeChrome({ initial: { [STORE_KEY]: makeSavedState() } })
+    vi.stubGlobal('chrome', chrome)
+
+    const tab1 = await loadStore()
+    await vi.waitFor(() => expect(tab1.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+    tab1.getState().setCampus('SEOUL')
+    tab1.getState().setBgIndex(3)
+    tab1.getState().setCampus('GLOBAL')
+    tab1.getState().setBgIndex(5)
+    await vi.waitFor(
+      () => expect(JSON.parse(disk[STORE_KEY]).state.bgByCampus).toEqual({ SEOUL: 3, GLOBAL: 5 }),
+      { timeout: 2000 }
+    )
+
+    // When: 새 탭(새 스토어 인스턴스)으로 다시 불러온다
+    const { default: tab2, getCampusBgIndex } = await loadStoreModule()
+    await vi.waitFor(() => expect(tab2.getState().hasHydrated).toBe(true), { timeout: 2000 })
+
+    // Then: 두 캠퍼스의 선택이 모두 남아 있다
+    expect(tab2.getState().bgByCampus).toEqual({ SEOUL: 3, GLOBAL: 5 })
+    expect(getCampusBgIndex(tab2.getState(), 'SEOUL')).toBe(3)
+    expect(getCampusBgIndex(tab2.getState(), 'GLOBAL')).toBe(5)
   })
 })
 
@@ -423,6 +605,7 @@ describe('D2. 정상 설정 무손실 보존', () => {
       userName: '김외대',
       enterYear: '23',
       bgIndex: 2,
+      bgByCampus: { SEOUL: 2, GLOBAL: 4 },
       lastSeenNoticeId: 7,
       customBookmarkCount: 8,
       isBookmarkPinned: true,
@@ -463,6 +646,7 @@ describe('D2. 정상 설정 무손실 보존', () => {
     expect(state.userName).toBe('김외대')
     expect(state.enterYear).toBe('23')
     expect(state.bgIndex).toBe(2)
+    expect(state.bgByCampus).toEqual(fullState.bgByCampus)
     expect(state.lastSeenNoticeId).toBe(7)
     expect(state.customBookmarkCount).toBe(8)
     expect(state.isBookmarkPinned).toBe(true)

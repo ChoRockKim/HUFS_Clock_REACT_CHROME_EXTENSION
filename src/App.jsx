@@ -5,16 +5,16 @@ import { Swiper, SwiperSlide} from 'swiper/react';
 import 'swiper/css';
 import 'swiper/css/pagination';
 import { Mousewheel, Pagination } from 'swiper/modules';
-import useSettingStore from './store/useSettingStore';
+import useSettingStore, { getCampusBgIndex } from './store/useSettingStore';
 import IntroSelect from './pages/IntroSelect';
-import { CAMPUS_DATA, resolveBgIndex } from './constants/campusConfig';
+import { CAMPUS_DATA } from './constants/campusConfig';
 import SubPage1 from './pages/SubPage1';
 import track from './api/track';
 import BackgroundModal from './components/BackgroundModal/BackgroundModal';
 
 function App() {
 
-  const {selectedCampus, bgIndex, setBgIndex, resetCampus} = useSettingStore()
+  const {selectedCampus, bgIndex, bgByCampus, setBgIndex, resetCampus} = useSettingStore()
   const [bgModalOn, setBgModalOn] = useState(false)
   const sentOpenRef = useRef(false)
 
@@ -44,7 +44,7 @@ function App() {
   }
 
   const backgrounds = currentConfig.background;
-  const currentBgIndex = resolveBgIndex(bgIndex, backgrounds.length);
+  const currentBgIndex = getCampusBgIndex({ bgByCampus, bgIndex }, campusKey);
   const bgImage = backgrounds[currentBgIndex];
 
   return (

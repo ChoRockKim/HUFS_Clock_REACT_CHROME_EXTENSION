@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { getBackgrounds } from '../constants/campusConfig';
+import { getBackgrounds, resolveBgIndex } from '../constants/campusConfig';
 
 const STORAGE_NAME = 'hufs-clock-settings';
 
@@ -73,7 +73,9 @@ const smartStorageAdapter = {
 
 // --- 초기 상태 정의 ---
 const initialState = {
-  bgIndex: 0, // 배경 사진 순번 (구버전 저장 데이터에는 없으므로 얕은 병합 시 이 초기값이 쓰인다)
+  // 구버전(2.2.5 이하) 사용자가 아직 새로 고르지 않은 캠퍼스에서 기존 사진을 유지하기 위한 폴백 필드 (더는 쓰지 않음)
+  bgIndex: 0,
+  bgByCampus: {},
   selectedCampus: null,
   userName: null,
   enterYear : null,
@@ -122,6 +124,7 @@ function createDefaultUserLinks() {
 function createDefaultPersistedState() {
   return {
     ...initialState,
+    bgByCampus: {},
     inCartCourse: [],
     userLink: createDefaultUserLinks(),
   };
@@ -192,6 +195,30 @@ function sanitizeCustomBookmarkCount(raw) {
   return { fixed: true, value: initialState.customBookmarkCount };
 }
 
+function sanitizeBgByCampus(raw) {
+  if (!isPlainObject(raw)) {
+    return { fixed: true, value: {} };
+  }
+  const cleaned = {};
+  let fixed = false;
+  for (const [campus, index] of Object.entries(raw)) {
+    if (typeof index === 'number' && Number.isInteger(index) && index >= 0) {
+      cleaned[campus] = index;
+    } else {
+      fixed = true;
+    }
+  }
+  return { fixed, value: cleaned };
+}
+
+export function getCampusBgIndex(state, campusKey = state?.selectedCampus) {
+  const saved =
+    isPlainObject(state?.bgByCampus) && Object.prototype.hasOwnProperty.call(state.bgByCampus, campusKey)
+      ? state.bgByCampus[campusKey]
+      : undefined;
+  return resolveBgIndex(saved ?? state?.bgIndex, getBackgrounds(campusKey).length);
+}
+
 function mergePersistedState(persistedState, currentState) {
   if (persistedState === undefined) {
     return currentState;
@@ -232,6 +259,14 @@ function mergePersistedState(persistedState, currentState) {
       fixedFields.push('customBookmarkCount');
       nextPersisted.customBookmarkCount = result.value;
     }
+  }
+
+  if (nextPersisted.bgByCampus !== undefined) {
+    const result = sanitizeBgByCampus(nextPersisted.bgByCampus);
+    if (result.fixed) {
+      fixedFields.push('bgByCampus');
+    }
+    nextPersisted.bgByCampus = result.value;
   }
 
   if (fixedFields.length > 0) {
@@ -297,7 +332,8 @@ const useSettingStore = create(
       setBgIndex: (index) => set((state) => {
         const count = getBackgrounds(state.selectedCampus).length;
         if (!Number.isInteger(index) || index < 0 || index >= count) return state;
-        return { bgIndex: index };
+        const prev = isPlainObject(state.bgByCampus) ? state.bgByCampus : {};
+        return { bgByCampus: { ...prev, [state.selectedCampus]: index } };
       }),
       setLastSeenNoticeId: (id) => set({ lastSeenNoticeId: id }),
       increaseBookmark: () => set((state) => ({
