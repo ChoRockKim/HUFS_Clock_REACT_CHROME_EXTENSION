@@ -197,6 +197,9 @@ body {
 
   @include bp.compact-width {
     top: 62px !important;
+    left: auto !important;
+    right: 10px !important;
+    transform: none !important;
   }
 }
 
