@@ -235,7 +235,7 @@ test.beforeAll(() => {
   }
 })
 
-test.describe('작은 창 보정 (S1~S9 대표 크기)', () => {
+test.describe('작은 창 보정 (S1~S14 대표 크기)', () => {
   let session
 
   test.beforeEach(async () => {
@@ -674,6 +674,137 @@ test.describe('작은 창 보정 (S1~S9 대표 크기)', () => {
     }))
     expect(afterHoriz.scrollX).toBeGreaterThan(0)
     expect(afterHoriz.activeIndex).toBe(0)
+    await page.close()
+  })
+
+  test('S11: 599px 이하에서는 캠퍼스 선택 전후 모두 PC로 접속해주세요!만 정가운데 한 줄로 보이고 스크롤바가 없다', async () => {
+    for (const settings of [makeSettings('SEOUL'), null]) {
+      const label = settings ? '캠퍼스 선택 후' : '캠퍼스 선택 전'
+      await session.seedStorage(settings)
+      const page = await session.openNewTab()
+      await page.waitForSelector('.mobile-only-notice', { state: 'attached' })
+
+      for (const [w, h] of [
+        [320, 568],
+        [390, 844],
+        [599, 800],
+      ]) {
+        await page.setViewportSize({ width: w, height: h })
+        await page.waitForSelector('.mobile-only-notice', { state: 'visible' })
+        await page.waitForTimeout(150)
+
+        const metrics = await page.evaluate(() => {
+          const notice = document.querySelector('.mobile-only-notice')
+          const cs = getComputedStyle(notice)
+          const range = document.createRange()
+          range.selectNodeContents(notice)
+          const rects = Array.from(range.getClientRects())
+          const r = range.getBoundingClientRect()
+          return {
+            bodyText: document.body.innerText.trim(),
+            display: cs.display,
+            fontSize: cs.fontSize,
+            bgColor: cs.backgroundColor,
+            lineCount: rects.length,
+            dx: Math.abs((r.left + r.right) / 2 - window.innerWidth / 2),
+            dy: Math.abs((r.top + r.bottom) / 2 - window.innerHeight / 2),
+            overflowX: document.documentElement.scrollWidth - window.innerWidth,
+            overflowY: document.documentElement.scrollHeight - window.innerHeight,
+          }
+        })
+
+        expect(metrics.bodyText, `${label} ${w}x${h} 보이는 글자`).toBe('PC로 접속해주세요!')
+        expect(metrics.display).toBe('flex')
+        expect(metrics.fontSize).toBe('24px')
+        expect(metrics.bgColor).toBe('rgb(0, 45, 86)')
+        expect(metrics.lineCount, `${label} ${w}x${h} 줄 수`).toBe(1)
+        expect(metrics.dx, `${label} ${w}x${h} 가로 중심 오차`).toBeLessThanOrEqual(1)
+        expect(metrics.dy, `${label} ${w}x${h} 세로 중심 오차`).toBeLessThanOrEqual(1)
+        expect(metrics.overflowX, `${label} ${w}x${h} 가로 스크롤`).toBeLessThanOrEqual(0)
+        expect(metrics.overflowY, `${label} ${w}x${h} 세로 스크롤`).toBeLessThanOrEqual(0)
+      }
+      await page.close()
+    }
+  })
+
+  test('S12: 600, 768, 1440px에서는 모바일 안내가 보이지 않고 원래 화면이 나온다', async () => {
+    await session.seedStorage(makeSettings('SEOUL'))
+    const page = await session.openNewTab()
+    await page.waitForSelector('.notice-table-row')
+
+    for (const [w, h] of [
+      [600, 800],
+      [768, 900],
+      [1440, 900],
+    ]) {
+      await page.setViewportSize({ width: w, height: h })
+      await page.waitForTimeout(200)
+
+      const state = await page.evaluate(() => ({
+        noticeDisplay: getComputedStyle(document.querySelector('.mobile-only-notice')).display,
+        appDisplay: getComputedStyle(document.querySelector('.app-container')).display,
+        scrollWidth: document.documentElement.scrollWidth,
+      }))
+      expect(state.noticeDisplay, `${w}px 안내 display`).toBe('none')
+      expect(state.appDisplay, `${w}px 앱 display`).not.toBe('none')
+      if (w < 900) {
+        expect(state.scrollWidth, `${w}px 최소 배치 너비`).toBe(900)
+      }
+    }
+    await page.close()
+  })
+
+  test('S13: 1440px에서 설정 입력과 토스트가 뜬 상태로 390px로 줄였다가 넓히면 입력 내용이 유지된다', async () => {
+    await session.seedStorage(makeSettings('SEOUL'))
+    const page = await session.openNewTab()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.waitForSelector('.notice-table-row')
+
+    await page.locator('.setting-btn').click()
+    await page.waitForTimeout(250)
+    await page.locator('#input-name').fill('입력중이름')
+    await page.locator('.show-notice-btn').click()
+    await page.waitForSelector('.glass-toast')
+    await page.waitForTimeout(200)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForTimeout(200)
+    const narrowed = await page.evaluate(() => ({
+      bodyText: document.body.innerText.trim(),
+      swalDisplay: document.querySelector('.swal2-container')
+        ? getComputedStyle(document.querySelector('.swal2-container')).display
+        : 'none',
+    }))
+    expect(narrowed.bodyText).toBe('PC로 접속해주세요!')
+    expect(narrowed.swalDisplay).toBe('none')
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.waitForTimeout(200)
+    const restored = await page.evaluate(() => ({
+      inputValue: document.querySelector('#input-name').value,
+      settingOpen: document.querySelector('.setting-container').classList.contains('appear'),
+      noticeDisplay: getComputedStyle(document.querySelector('.mobile-only-notice')).display,
+    }))
+    expect(restored.inputValue).toBe('입력중이름')
+    expect(restored.settingOpen).toBe(true)
+    expect(restored.noticeDisplay).toBe('none')
+    await page.close()
+  })
+
+  test('S14: 390px에서 Tab을 여러 번 눌러도 숨은 버튼이나 입력칸에 초점이 가지 않는다', async () => {
+    await session.seedStorage(makeSettings('SEOUL'))
+    const page = await session.openNewTab()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForSelector('.mobile-only-notice')
+    await page.waitForTimeout(200)
+
+    const focusedTags = []
+    for (let i = 0; i < 8; i += 1) {
+      await page.keyboard.press('Tab')
+      const tag = await page.evaluate(() => document.activeElement?.tagName || 'NONE')
+      focusedTags.push(tag)
+    }
+    expect(focusedTags.every((tag) => tag === 'BODY' || tag === 'HTML')).toBe(true)
     await page.close()
   })
 })

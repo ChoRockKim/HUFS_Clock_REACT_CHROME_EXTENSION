@@ -111,7 +111,7 @@ API 응답 `data.schedule`의 `first_start`, `first_end`, `second_start`, `secon
   - 역할별 공통 색 토큰(`$surface-panel`, `$surface-control`, `$surface-control-strong`, `$surface-control-hover`, `$surface-dropdown`, `$surface-hover-subtle`, `$surface-hover-medium`, `$color-text-secondary`, `$color-brand-navy` 등)으로 비슷한 반투명 색을 통일한다(`$widget-bg`·공지 카드 0.15·시간표 강의 10색은 유지).
 - `src/styles/_glass.scss` — `%glass-card`(및 `::before`, `::after`) placeholder. 배경색은 `@use '.../styles/glass' with ($bg: ...)`로 지정하고(기본값 `tokens.$glass-bg-white-05`), `::after` 그라데이션 제외가 필요하면 `$show-after-background: false`를 전달한다. 기존 선언 순서를 유지하기 위해 `@extend %glass-card`로 사용.
 - `src/styles/_text-shadow.scss` — `%text-shadow-basic` placeholder (`@extend %text-shadow-basic` 또는 `tokens.$text-shadow-basic` 직접 참조).
-- `src/styles/_breakpoints.scss` — 화면 크기 분기점 숫자와 `@media` 믹스인, 최소 배치 너비(`$min-layout-width: 900px`)를 한곳에서 관리한다. 다른 `.scss` 파일에 `@media` 숫자를 직접 쓰지 않고, 해당 컴포넌트 `.scss` 선택자 바로 옆에 `@include bp.<이름> { }`으로 둔다. 창 너비가 900px 미만이면 900px 최소 배치를 유지하고 가로 스크롤한다.
+- `src/styles/_breakpoints.scss` — 화면 크기 분기점 숫자와 `@media` 믹스인, 최소 배치 너비(`$min-layout-width: 900px`)를 한곳에서 관리한다. 다른 `.scss` 파일에 `@media` 숫자를 직접 쓰지 않고, 해당 컴포넌트 `.scss` 선택자 바로 옆에 `@include bp.<이름> { }`으로 둔다. 창 너비가 600~899px이면 900px 최소 배치를 유지하고 가로 스크롤하며, 599px 이하에서는 CSS만으로 다른 UI와 SweetAlert2를 숨기고 `PC로 접속해주세요!` 문구만 표시한다.
 
 모서리 반경은 `_tokens.scss`의 4단계(`$radius-sm` 5px, `$radius-md` 10px, `$radius-lg` 16px, `$radius-xl` 20px)와 원형(`$radius-full` 50%)을 사용한다.
 

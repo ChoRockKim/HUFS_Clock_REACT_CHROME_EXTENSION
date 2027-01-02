@@ -20,6 +20,10 @@
         min-width: bp.$min-layout-width;
         height: 100%;
     }
+
+    @include bp.mobile-width {
+        display: none;
+    }
 }
 
 .campus-select-conatainer {
