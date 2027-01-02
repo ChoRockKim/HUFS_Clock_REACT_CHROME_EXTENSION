@@ -8,8 +8,8 @@
     position: fixed;
     left: 0;
     right: 0;
-    top: 50%;
-    transform: translateY(-50%);
+    top: max(calc(50% - 250px), clamp(0px, calc(100% - 538px), 62px));
+    transform: translateY(0);
     background-color: tokens.$surface-panel;
     border-radius: tokens.$radius-xl;
     display: flex;

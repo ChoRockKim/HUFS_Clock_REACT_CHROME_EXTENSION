@@ -1,6 +1,7 @@
 @use '../../styles/tokens';
 @use '../../styles/glass';
 @use '../../styles/text-shadow';
+@use '../../styles/breakpoints' as bp;
 
 // 가장자리부터의 기본 거리
 $from-edge: 20px;
@@ -91,6 +92,11 @@ $from-edge: 20px;
       margin-right: 5px;
       border-radius: tokens.$radius-sm 0 0 tokens.$radius-sm;
       @extend %text-shadow-basic;
+
+      @include bp.compact-width {
+        width: 54px;
+        white-space: nowrap;
+      }
     }
     
     .notice-table-title{

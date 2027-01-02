@@ -1,5 +1,6 @@
 @use './styles/tokens';
 @use './styles/glass';
+@use './styles/breakpoints' as bp;
 
 html, body {
   margin: 0;
@@ -8,6 +9,30 @@ html, body {
   height: 100vh;
   overflow: hidden;
   font-size: tokens.$font-size-16 !important;
+}
+
+html {
+  @include bp.below-min-width {
+    overflow-x: auto;
+    overflow-y: hidden;
+    height: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.45) rgba(0, 0, 0, 0.35);
+  }
+}
+
+body {
+  @include bp.below-min-width {
+    overflow: visible;
+    height: 100%;
+  }
+}
+
+#root {
+  @include bp.below-min-width {
+    min-width: bp.$min-layout-width;
+    height: 100%;
+  }
 }
 
 * {
@@ -38,6 +63,11 @@ html, body {
     // scroll-snap-type: y mandatory;
     overflow: hidden;
     position: relative;
+
+    @include bp.below-min-width {
+        min-width: bp.$min-layout-width;
+        height: 100%;
+    }
 }
 
 .main-page-section {
@@ -45,12 +75,20 @@ html, body {
     height: 100vh;
     scroll-snap-align: start;
     transition: all 1s ease;
+
+    @include bp.below-min-width {
+        height: 100%;
+    }
 }
 
 .sub-page-section {
     width: 100%;
     height: 100vh;
     scroll-snap-align: start;
+
+    @include bp.below-min-width {
+        height: 100%;
+    }
 }
 
 .bg-change-btn {
@@ -111,6 +149,10 @@ html, body {
   width: auto !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
+
+  @include bp.compact-width {
+    top: 62px !important;
+  }
 }
 
 .glass-toast.swal2-toast {
