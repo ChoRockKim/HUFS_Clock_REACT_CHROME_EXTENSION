@@ -37,7 +37,7 @@ Zustand + persist 미들웨어. 크롬 환경에서는 `chrome.storage.local`, �
 | `userName` | string | 사용자 이름 |
 | `enterYear` | string | 입학년도 |
 | `bgIndex` | number | 레거시 배경 사진 순번 (2.2.5 이전 저장본 폴백용, 더는 쓰지 않음) |
-| `bgByCampus` | object | 캠퍼스별 배경 사진 순번 (예: `{ SEOUL: 2, GLOBAL: 4 }`) |
+| `bgByCampus` | object | 캠퍼스별 배경 선택값 (기본 사진 순번 또는 `'my:<id>'`, 예: `{ SEOUL: 2, GLOBAL: 'my:...' }`) |
 | `inCartCourse` | array | 시간표 장바구니 |
 | `userLink` | array | 북마크 링크 (고정 4개 + 커스텀 최대 8개, id 0~11) |
 | `customBookmarkCount` | number | 표시할 커스텀 북마크 수 (기본 4, 최소 4, 최대 8, 2개 단위) |
@@ -47,7 +47,7 @@ Zustand + persist 미들웨어. 크롬 환경에서는 `chrome.storage.local`, �
 캠퍼스 값은 반드시 문자열 `'SEOUL'` 또는 `'GLOBAL'`이어야 한다. 레거시 객체가 들어오면 `App.jsx`가 감지해 `resetCampus()`로 초기화. `persist`의 `version`을 올릴 때는 기존 사용자 설정이 지워지지 않도록 `migrate`도 함께 고친다. `persist`의 `merge` 옵션이 복원·동기화 시 손상된 저장본과 필드(`userLink`, `inCartCourse`, `customBookmarkCount`, `bgByCampus`)를 한 번에 보정하며, 정상 데이터와 모르는 필드는 그대로 보존하고 보정 시 필드 이름만 `console.warn`으로 남긴다.
 
 ### 캠퍼스 설정 — `src/constants/campusConfig.js`
-`CAMPUS_DATA['SEOUL']`, `CAMPUS_DATA['GLOBAL']` 객체에 API 경로와 배경 이미지 배열(`background`)이 묶여 있다. "배경변경" 버튼으로 `BackgroundModal`을 열어 사진을 고르면 `setBgIndex(index)`가 `bgByCampus[캠퍼스]`에 저장하고, `App.jsx`가 `getCampusBgIndex()`(`bgByCampus[캠퍼스] ?? bgIndex`를 `resolveBgIndex()`로 보정)로 인라인 `backgroundImage`에 적용한다. 사진을 추가하려면 배열에 넣기만 하면 된다. 새 캠퍼스를 추가하거나 API 경로를 바꿀 때 이 파일을 수정한다.
+`CAMPUS_DATA['SEOUL']`, `CAMPUS_DATA['GLOBAL']` 객체에 API 경로와 배경 이미지 배열(`background`)이 묶여 있다. "배경변경" 버튼으로 `BackgroundModal`을 열어 사진을 고르면 기본 사진은 `setBgIndex(index)`로, 내 사진은 `setBgPhoto(id)`로 `bgByCampus[캠퍼스]`에 저장한다. `App.jsx`는 내 사진이면 IndexedDB(`hufs-clock-bg-photos`, 최대 5장, 두 캠퍼스 공용)에서 `display` 하나만 읽어 배경으로 쓰고, 기본 사진이거나 내 사진을 찾지 못하면 `getCampusBgIndex()` 결과로 인라인 `backgroundImage`를 적용한다. 내 사진 추가는 모달 안에서 안내(`PhotoGuide`) → 자르기(`PhotoCropper`) 흐름으로 진행하며, 저장된 사진도 `source`로 위치를 다시 맞출 수 있다. 사진을 추가하려면 배열에 넣기만 하면 된다. 새 캠퍼스를 추가하거나 API 경로를 바꿀 때 이 파일을 수정한다.
 
 ### 데이터 페칭 — `src/api/` + `src/hooks/useSchoolData.jsx`
 TanStack React Query 5 + `PersistQueryClientProvider`로 캐시를 IndexedDB(`localStorage` 래퍼)에 영속화.

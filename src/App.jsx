@@ -5,22 +5,39 @@ import { Swiper, SwiperSlide} from 'swiper/react';
 import 'swiper/css';
 import 'swiper/css/pagination';
 import { Mousewheel, Pagination } from 'swiper/modules';
-import useSettingStore, { getCampusBgIndex } from './store/useSettingStore';
+import useSettingStore, {
+  getCampusBgIndex,
+  isMyBgValue,
+  MY_BG_PREFIX,
+} from './store/useSettingStore';
 import IntroSelect from './pages/IntroSelect';
 import { CAMPUS_DATA } from './constants/campusConfig';
 import SubPage1 from './pages/SubPage1';
 import track from './api/track';
 import BackgroundModal from './components/BackgroundModal/BackgroundModal';
+import { getDisplay } from './utils/bgPhotoStore';
 
 function App() {
 
-  const {selectedCampus, bgIndex, bgByCampus, setBgIndex, resetCampus} = useSettingStore()
+  const {
+    selectedCampus,
+    bgIndex,
+    bgByCampus,
+    setBgIndex,
+    setBgPhoto,
+    clearBgPhoto,
+    resetCampus,
+  } = useSettingStore()
   const [bgModalOn, setBgModalOn] = useState(false)
+  const [bgRevision, setBgRevision] = useState(0)
+  const [customBg, setCustomBg] = useState({ id: null, revision: 0, url: null, status: 'idle' })
   const sentOpenRef = useRef(false)
 
   // 로컬 스토리지에 저장된 레거시 데이터(객체)일 경우를 대비하여 campusKey를 안전하게 추출합니다.
   const campusKey = typeof selectedCampus === 'string' ? selectedCampus : (selectedCampus?.id || null);
   const currentConfig = campusKey ? CAMPUS_DATA[campusKey] : null;
+  const rawCampusBg = campusKey && bgByCampus ? bgByCampus[campusKey] : undefined;
+  const currentMyPhotoId = isMyBgValue(rawCampusBg) ? rawCampusBg.slice(MY_BG_PREFIX.length) : null;
 
   useEffect(() => {
     // 스토리지에서 불러온 캠퍼스 정보가 유효하지 않을 경우, 선택 화면으로 리셋합니다.
@@ -37,6 +54,54 @@ function App() {
       track('newtab_open', { campus: campusKey });
     }
   }, [currentConfig, campusKey]);
+
+  // 현재 배경이 내 사진이면 display 하나만 읽고, 이전 요청이 늦게 끝나도 최신 선택을 덮지 않는다
+  useEffect(() => {
+    let cancelled = false;
+    if (!currentMyPhotoId) {
+      Promise.resolve().then(() => {
+        if (!cancelled) {
+          setCustomBg((prev) =>
+            prev.url || prev.id ? { id: null, revision: 0, url: null, status: 'idle' } : prev
+          );
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    getDisplay(currentMyPhotoId)
+      .then((blob) => {
+        if (cancelled) return;
+        if (!blob) {
+          setCustomBg({ id: currentMyPhotoId, revision: bgRevision, url: null, status: 'fallback' });
+          return;
+        }
+        const objectUrl = URL.createObjectURL(blob);
+        if (cancelled) {
+          URL.revokeObjectURL(objectUrl);
+          return;
+        }
+        setCustomBg({ id: currentMyPhotoId, revision: bgRevision, url: objectUrl, status: 'ready' });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setCustomBg({ id: currentMyPhotoId, revision: bgRevision, url: null, status: 'fallback' });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentMyPhotoId, bgRevision]);
+
+  // 화면에 쓰이는 object URL은 새 URL이 반영되거나 언마운트된 뒤에만 해제한다
+  useEffect(() => {
+    const url = customBg.url;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [customBg.url]);
   
   if (!currentConfig) {
     // 유효한 캠퍼스 정보가 없을 경우, 초기 선택 화면을 보여줍니다.
@@ -45,12 +110,24 @@ function App() {
 
   const backgrounds = currentConfig.background;
   const currentBgIndex = getCampusBgIndex({ bgByCampus, bgIndex }, campusKey);
-  const bgImage = backgrounds[currentBgIndex];
+  let bgImage = backgrounds[currentBgIndex];
+  if (currentMyPhotoId) {
+    if (customBg.id === currentMyPhotoId && customBg.status === 'ready' && customBg.url) {
+      bgImage = customBg.url;
+    } else if (customBg.id === currentMyPhotoId && customBg.status === 'fallback') {
+      bgImage = backgrounds[currentBgIndex];
+    } else {
+      bgImage = null;
+    }
+  }
 
   return (
     // 메인 배경 사진 설정
     <div className="app-container">
-      <div className="main-background-image-container" style={{ backgroundImage: `url("${bgImage}")` }}>
+      <div
+        className={bgImage ? 'main-background-image-container' : 'main-background-image-container is-loading'}
+        style={bgImage ? { backgroundImage: `url("${bgImage}")` } : undefined}
+      >
       </div>
 
       {/* Swiper.js 설정 */}
@@ -89,11 +166,26 @@ function App() {
           <BackgroundModal
             backgrounds={backgrounds}
             currentIndex={currentBgIndex}
+            currentMyPhotoId={currentMyPhotoId}
+            campusKey={campusKey}
             onSelect={(index) => {
-              if (index !== currentBgIndex) {
+              if (currentMyPhotoId !== null || index !== currentBgIndex) {
                 setBgIndex(index);
                 track('bg_change');
               }
+            }}
+            onSelectMyPhoto={(id, { isUpdate = false } = {}) => {
+              const changed = currentMyPhotoId !== id;
+              if (changed) {
+                setBgPhoto(id);
+                track('bg_change');
+              }
+              if (isUpdate) {
+                setBgRevision((r) => r + 1);
+              }
+            }}
+            onDeleteMyPhoto={(id) => {
+              clearBgPhoto(id);
             }}
             onClose={() => setBgModalOn(false)}
           />
