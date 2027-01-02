@@ -16,6 +16,7 @@ createRoot(document.getElementById('root')).render(
   >
   <StrictMode>
     <HashRouter>
+    <div className="mobile-only-notice">PC로 접속해주세요!</div>
     <App />
     </HashRouter>
   </StrictMode>

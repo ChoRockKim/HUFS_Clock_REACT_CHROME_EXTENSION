@@ -38,22 +38,15 @@ function App() {
   
   if (!currentConfig) {
     // 유효한 캠퍼스 정보가 없을 경우, 초기 선택 화면을 보여줍니다.
-    return (
-      <>
-        <div className="mobile-only-notice">PC로 접속해주세요!</div>
-        <IntroSelect />
-      </>
-    );
+    return <IntroSelect />;
   }
 
   const backgrounds = currentConfig.background;
   const bgImage = backgrounds[resolveBgIndex(bgIndex, backgrounds.length)];
 
   return (
-    <>
-      <div className="mobile-only-notice">PC로 접속해주세요!</div>
-      {/* 메인 배경 사진 설정 */}
-      <div className="app-container">
+    // 메인 배경 사진 설정
+    <div className="app-container">
       <div className="main-background-image-container" style={{ backgroundImage: `url("${bgImage}")` }}>
       </div>
 
@@ -94,7 +87,6 @@ function App() {
     </Swiper>
 
     </div>
-    </>
   )
 }
 
