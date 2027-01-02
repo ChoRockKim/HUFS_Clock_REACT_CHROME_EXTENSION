@@ -1,0 +1,48 @@
+// 최소 배치 너비 (이보다 좁은 창은 900px 레이아웃을 유지하고 가로 스크롤)
+$min-layout-width: 900px;
+
+// 가로 분기점
+$bp-below-min-width: $min-layout-width - 1px; // 899px
+$bp-compact-width: 1365px;
+$bp-countdown-md: 1023px;
+$bp-countdown-sm: 768px;
+
+// 세로 분기점
+$bp-short-height: 670px;
+$bp-very-short-height: 655px;
+
+@mixin below-min-width {
+  @media screen and (max-width: $bp-below-min-width) {
+    @content;
+  }
+}
+
+@mixin compact-width {
+  @media screen and (max-width: $bp-compact-width) {
+    @content;
+  }
+}
+
+@mixin countdown-md {
+  @media screen and (max-width: $bp-countdown-md) {
+    @content;
+  }
+}
+
+@mixin countdown-sm {
+  @media screen and (max-width: $bp-countdown-sm) {
+    @content;
+  }
+}
+
+@mixin short-height {
+  @media screen and (max-height: $bp-short-height) {
+    @content;
+  }
+}
+
+@mixin very-short-height {
+  @media screen and (max-height: $bp-very-short-height) {
+    @content;
+  }
+}
