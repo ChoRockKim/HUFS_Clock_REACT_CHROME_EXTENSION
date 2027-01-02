@@ -30,7 +30,7 @@ export default function SettingPopUp({ settingOn }) {
   let curOpen = useRef(null);
   let [completeEffect, setCompleteEffect] = useState("");
   const stopSwiperHandler = useStopSwiper();
-  const numList = [19, 20, 21, 22, 23, 24, 25, 26];
+  const numList = [19, 20, 21, 22, 23, 24, 25, 26, 27];
   const settingClass = settingOn ? "appear" : "";
 
   useEffect(() => {
