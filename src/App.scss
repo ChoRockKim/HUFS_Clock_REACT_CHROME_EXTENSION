@@ -86,7 +86,11 @@ body {
     background-position: center;
     background-size: cover;
     background-repeat: no-repeat;
-    transition: all 1s ease;
+    transition: background-image 1s ease, opacity 0.25s ease;
+
+    &.is-loading {
+        opacity: 0;
+    }
 }
 
 .app-container {
@@ -118,6 +122,10 @@ body {
     @include bp.below-min-width {
         height: 100%;
     }
+}
+
+.swiper.mySwiper {
+    overflow: clip;
 }
 
 .sub-page-section {
